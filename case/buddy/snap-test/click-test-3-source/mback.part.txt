@@ -1,0 +1,30 @@
+partdown 3
+part "Mini back" {
+  material "PLA"
+  made by print(walls: 3, infill: 15)
+  use front = part("mfront.part")
+  param play = 0.25 mm in 0.1..0.5 mm "Play at the seam and clips"
+  let h = front.h
+  let hook = front.hook
+  let tip_y = front.hook_y - 1.2 mm
+  let in_y = 36 mm
+  let root = 36.5 mm
+  sketch outer_plan on xz(-21 mm) { outer = rect(17.4 mm, 2 * h + 6.4 mm, corner: 2 mm) }
+  outer = extrude(outer_plan, 18 mm, down: true)
+  sketch inner_plan on xz(-20 mm) { inner = rect(12 mm, 2 * h) }
+  inner = cut(inner_plan, depth: 16 mm)
+  // Rims on the two sides, with the same play as the case
+  sketch rim_plan on xz(-25 mm) { rim = rect(1.2 mm, 9 mm, center: [6 mm - play - 0.6 mm, 0]) }
+  rim = extrude(rim_plan, 6.5 mm)
+  sketch rim_foot_plan on xy(-4.5 mm) { foot = polygon([[6.2 mm, 28 mm], [6.2 mm, 21.8 mm], [5.75 mm, 21.8 mm], [4.55 mm, 24 mm], [4.55 mm, 25 mm]]) }
+  rim_foot = extrude(rim_foot_plan, 9 mm)
+  rim_2 = mirror(rim + rim_foot, across: yz)
+  sketch clip_plan on yz(-4.3 mm) { clip = polygon([[root, h - 0.6 mm], [20.5 mm, h - 0.6 mm], [19.5 mm, h - play], [tip_y + 4.2 mm + play * 0.625, h - play], [tip_y + 4.2 mm - hook * 0.625, h + hook], [tip_y + 2.6 mm, h + hook], [tip_y, h - 0.9 mm], [tip_y, h - play - 2 mm], [19 mm, h - play - 2 mm], [20.5 mm, h - 2.6 mm], [in_y - 2 mm, h - 2.6 mm], [in_y - 0.9 mm, h - 2.95 mm], [in_y - 0.3 mm, h - 3.5 mm], [in_y, h - 4.6 mm], [root, h - 4.6 mm]]) }
+  clip = extrude(clip_plan, 8.6 mm)
+  clip_2 = mirror(clip, across: xy)
+  // Coin slot, as in the case
+  sketch pry_plan on xz(-20 mm) { pry = rect(12 mm, 4 mm, center: [0, -h - 3.2 mm]) }
+  pry_slot = cut(pry_plan, depth: 4 mm)
+  frame print_bed = place(origin: [0, 39 mm, 0], z: [0, 1, 0], x: [0, 0, 1])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

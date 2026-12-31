@@ -1,0 +1,94 @@
+partdown 3
+part "Door" {
+  material "PLA"
+  color "#f4731c"
+  made by print(walls: 3, infill: 15)
+
+  param half_w = 43 mm in 42..50 mm "Half the inside width"
+  param half_h = 36.4 mm in 36..42 mm "Half the inside height"
+  param wall = 2.6 mm in 2.2..3.4 mm "Wall thickness"
+  let part_y = 8 mm
+  let catch_y = 35.5 mm
+  let pad_x = 25 mm
+  let pad_top = 2 * half_h + wall + 5.6 mm
+  // The suitcase outline, with the two straps that carry the handle
+  let outline_of = formula(g, is: rect(2 * half_w + 2 * g, 2 * half_h + 2 * g, center: [0, half_h], corner: 13.4 mm + g))
+  let strap = formula(s, is: rect(17 mm, 12 mm, center: [s * pad_x, pad_top - 6 mm], corner: 1.2 mm))
+  let hinge_x = -half_w - wall - 5.2 mm
+  // Shallow lid. It prints on its front, so everything on the front is pressed in
+  sketch body_plan on xz(-part_y) { body = outline_of(wall) + strap(1) + strap(-1) }
+  body = extrude(body_plan, 13.6 mm)
+  front_bevel = chamfer(edges(body.end, body.sides), 2 mm)
+  sketch room_plan on body.start { room = outline_of(0 mm) }
+  room = cut(room_plan, depth: 11 mm)
+
+  // Hinge knuckle in the middle
+  sketch knuckle_plan on xy(22.4 mm) {
+    knuckle = circle(r: 5 mm, center: [hinge_x, part_y]) + polygon([[hinge_x - 3.535 mm, part_y - 3.535 mm], [hinge_x - 3.535 mm + part_y + 2.065 mm, -5.6 mm], [-half_w - 0.6 mm, -5.6 mm], [-half_w - 0.6 mm, part_y - 0.3 mm], [hinge_x, part_y]])
+  }
+  knuckle = extrude(knuckle_plan, 27.2 mm)
+  bore = hole(knuckle.top, at: [hinge_x, part_y], d: 5.2 mm)
+  // why: a roof with 45 degree sides doesn't sag when the hole prints lying down
+  sketch roof_plan on knuckle.top { roof = polygon([[hinge_x - 1.838 mm, part_y + 1.838 mm], [hinge_x - 0.577 mm, part_y + 3.1 mm], [hinge_x + 0.577 mm, part_y + 3.1 mm], [hinge_x + 1.838 mm, part_y + 1.838 mm], [hinge_x, part_y]]) }
+  bore_roof = cut(roof_plan, depth: 27.2 mm)
+
+  // Two stops keep him from tipping forward. They touch his forehead, never the screen
+  sketch stop_plan on yz(17.5 mm) { stop = polygon([[-3.5 mm, 60 mm], [6.9 mm, 60 mm], [7.4 mm, 64 mm], [7.4 mm, 66 mm], [-3.5 mm, 66 mm]]) }
+  stop = extrude(stop_plan, 9 mm)
+  stop_left = mirror(stop, across: yz)
+
+  // Clasp: 2 mm thick with a 1.6 mm hook. why: with 1 mm the first test print slipped open
+  let face_x = half_w + wall
+  // why: 28 mm of free length and a thick root, so it bends gently even if someone pulls it too far
+  sketch clasp_plan on xy(25 mm) {
+    clasp = polygon([[face_x - 1.2 mm, 0.2 mm], [face_x - 0.6 mm, 0.2 mm], [face_x + 2.9 mm, 3.7 mm], [face_x + 2.9 mm, catch_y + 1 mm], [face_x + 4.9 mm, catch_y + 3 mm], [face_x + 4.9 mm, catch_y + 6.3 mm], [face_x + 1.6 mm, catch_y + 6.3 mm], [face_x - 1 mm, catch_y + 2.7 mm], [face_x - 1 mm, catch_y + 1.096 mm], [face_x + 0.9 mm, catch_y], [face_x + 0.9 mm, part_y + 2.1 mm], [face_x - 1.2 mm, part_y]])
+  }
+  clasp = extrude(clasp_plan, 24 mm)
+  sketch heart_plan on yz(face_x + 2.9 mm) { heart = turn(rect(4.2 mm, 4.2 mm), 45 deg) + circle(d: 4.2 mm, center: [-1.485 mm, 1.485 mm]) + circle(d: 4.2 mm, center: [1.485 mm, 1.485 mm])
+    placed_heart = move(heart, by: [27 mm, 36.5 mm]) }
+  heart = cut(heart_plan, depth: 0.5 mm)
+
+  // The greeting you read when the door swings open
+  sketch words_plan on room.floor {
+    a = text("I'M", height: 10.5 mm, font: bold, at: [0, 43.5 mm], align: center)
+    b = text("MOVING", height: 10.5 mm, font: bold, at: [0, 27.5 mm], align: center)
+    c = text("IN!", height: 10.5 mm, font: bold, at: [0, 11.5 mm], align: center)
+  }
+  words = extrude(words_plan, 0.8 mm)
+
+  // Little clementine, strap lines and the maker's plate, pressed into the front
+  sketch front_plan on body.end {
+    ring = circle(d: 23 mm, center: [0, 53 mm]) - circle(d: 20.6 mm, center: [0, 53 mm])
+    eye = slot(from: [-3.8 mm, 53.4 mm], to: [-3.8 mm, 55.6 mm], width: 2.6 mm)
+    eyes = eye + mirror(eye, across: y)
+    smile = stroke([-2.2 mm, 49.8 mm], arc([2.2 mm, 49.8 mm], through: [0, 48.2 mm]), width: 1.2 mm)
+    stem = stroke([0, 64 mm], arc([0.9 mm, 67.4 mm], through: [0.2 mm, 65.7 mm]), width: 1.2 mm)
+    leaf = move(turn(circle(r: 5.6 mm, center: [0, -3.6 mm]) & circle(r: 5.6 mm, center: [0, 3.6 mm]), 22 deg), by: [5.4 mm, 68.6 mm])
+    leaf_b = move(turn(circle(r: 4.6 mm, center: [0, -2.9 mm]) & circle(r: 4.6 mm, center: [0, 2.9 mm]), -28 deg), by: [-3.2 mm, 68.6 mm])
+    line = rect(1.2 mm, 60 mm, center: [19 mm, 69.4 mm]) + rect(1.2 mm, 12 mm, center: [19 mm, -4.2 mm])
+    line_b = move(line, by: [12 mm, 0])
+    lines = line + line_b + mirror(line, across: y) + mirror(line_b, across: y)
+  }
+  front_marks = cut(front_plan, depth: 0.6 mm)
+  // why: letters this size and this bold stay open when they print face down. Small bridges hold their
+  // middles, like a stencil, because loose ones came off in the first test print
+  sketch plate_plan on body.end {
+    border = rect(72 mm, 37.6 mm, center: [0, 20.6 mm], corner: 4 mm) - rect(69.6 mm, 35.2 mm, center: [0, 20.6 mm], corner: 2.8 mm)
+    a = text("ENGINEERED BY", height: 4.6 mm, font: bold, at: [0, 31.5 mm], align: center) - rect(0.90 mm, 1.54 mm, center: [18.57 mm, 31.97 mm]) - rect(0.90 mm, 1.55 mm, center: [18.51 mm, 35.62 mm]) - rect(1.00 mm, 1.80 mm, center: [12.65 mm, 35.50 mm]) - rect(0.90 mm, 1.60 mm, center: [4.55 mm, 35.60 mm])
+    b = text("MIODROID", height: 7 mm, font: bold, at: [6.6 mm, 21.9 mm], align: center) - rect(1.00 mm, 2.30 mm, center: [28.96 mm, 22.75 mm]) - rect(1.00 mm, 2.28 mm, center: [28.96 mm, 28.06 mm]) - rect(1.00 mm, 2.20 mm, center: [18.35 mm, 28.20 mm]) - rect(1.00 mm, 2.21 mm, center: [18.35 mm, 22.63 mm]) - rect(0.90 mm, 2.05 mm, center: [11.25 mm, 28.17 mm]) - rect(1.00 mm, 2.28 mm, center: [4.43 mm, 28.06 mm]) - rect(1.00 mm, 2.30 mm, center: [4.43 mm, 22.75 mm]) - rect(1.00 mm, 2.20 mm, center: [-3.24 mm, 28.20 mm]) - rect(1.00 mm, 2.21 mm, center: [-3.24 mm, 22.63 mm])
+    c = text("ROBOTICS", height: 5.8 mm, font: bold, at: [7 mm, 13.9 mm], align: center) - rect(1.00 mm, 1.94 mm, center: [6.32 mm, 19.11 mm]) - rect(1.00 mm, 1.96 mm, center: [6.32 mm, 14.52 mm]) - rect(0.90 mm, 1.77 mm, center: [0.44 mm, 14.48 mm]) - rect(0.90 mm, 1.77 mm, center: [0.37 mm, 19.12 mm]) - rect(1.00 mm, 1.94 mm, center: [-5.62 mm, 19.11 mm]) - rect(1.00 mm, 1.96 mm, center: [-5.62 mm, 14.52 mm]) - rect(0.90 mm, 1.82 mm, center: [-11.51 mm, 19.09 mm])
+    // The company logo: a little robot head with a leaf
+    mark_0 = polygon([[1.01 mm, 3.97 mm], [0.54 mm, 3.88 mm], [0.54 mm, 3.00 mm], [2.37 mm, 2.99 mm], [2.97 mm, 2.89 mm], [3.36 mm, 2.76 mm], [3.90 mm, 2.48 mm], [4.22 mm, 2.23 mm], [4.51 mm, 1.94 mm], [4.86 mm, 1.44 mm], [5.04 mm, 1.08 mm], [5.22 mm, 0.49 mm], [5.28 mm, 0.02 mm], [5.68 mm, 0.00 mm], [5.93 mm, -0.08 mm], [6.20 mm, -0.28 mm], [6.42 mm, -0.61 mm], [6.50 mm, -0.93 mm], [6.50 mm, -2.08 mm], [6.42 mm, -2.47 mm], [6.25 mm, -2.75 mm], [5.99 mm, -2.96 mm], [5.68 mm, -3.07 mm], [5.27 mm, -3.09 mm], [5.18 mm, -3.63 mm], [5.04 mm, -4.01 mm], [4.86 mm, -4.38 mm], [4.64 mm, -4.72 mm], [4.37 mm, -5.02 mm], [3.90 mm, -5.41 mm], [3.54 mm, -5.62 mm], [3.17 mm, -5.77 mm], [2.77 mm, -5.88 mm], [2.17 mm, -5.94 mm], [-2.17 mm, -5.94 mm], [-2.77 mm, -5.88 mm], [-3.36 mm, -5.70 mm], [-3.72 mm, -5.52 mm], [-4.06 mm, -5.29 mm], [-4.37 mm, -5.02 mm], [-4.64 mm, -4.72 mm], [-4.86 mm, -4.38 mm], [-5.04 mm, -4.01 mm], [-5.17 mm, -3.63 mm], [-5.27 mm, -3.09 mm], [-5.62 mm, -3.08 mm], [-5.93 mm, -2.99 mm], [-6.15 mm, -2.84 mm], [-6.36 mm, -2.58 mm], [-6.46 mm, -2.34 mm], [-6.50 mm, -2.08 mm], [-6.50 mm, -0.93 mm], [-6.42 mm, -0.61 mm], [-6.25 mm, -0.32 mm], [-5.93 mm, -0.08 mm], [-5.68 mm, 0.00 mm], [-5.28 mm, 0.02 mm], [-5.17 mm, 0.69 mm], [-5.04 mm, 1.08 mm], [-4.86 mm, 1.44 mm], [-4.64 mm, 1.78 mm], [-4.37 mm, 2.09 mm], [-4.06 mm, 2.36 mm], [-3.72 mm, 2.58 mm], [-3.17 mm, 2.84 mm], [-2.57 mm, 2.97 mm], [-0.54 mm, 3.00 mm], [-0.54 mm, 3.88 mm], [-0.80 mm, 3.90 mm], [-1.13 mm, 3.99 mm], [-1.42 mm, 4.15 mm], [-1.66 mm, 4.35 mm], [-1.85 mm, 4.60 mm], [-1.98 mm, 4.90 mm], [-1.97 mm, 5.09 mm], [-1.85 mm, 5.25 mm], [-1.71 mm, 5.31 mm], [-1.52 mm, 5.29 mm], [-0.95 mm, 5.10 mm], [-0.68 mm, 4.92 mm], [-0.48 mm, 4.71 mm], [-0.33 mm, 4.46 mm], [-0.25 mm, 4.20 mm], [-0.01 mm, 4.22 mm], [0.05 mm, 4.60 mm], [0.19 mm, 4.95 mm], [0.43 mm, 5.27 mm], [0.65 mm, 5.47 mm], [1.03 mm, 5.69 mm], [1.49 mm, 5.85 mm], [2.07 mm, 5.94 mm], [2.28 mm, 5.87 mm], [2.40 mm, 5.66 mm], [2.36 mm, 5.34 mm], [2.21 mm, 4.93 mm], [1.97 mm, 4.58 mm], [1.76 mm, 4.36 mm], [1.40 mm, 4.12 mm]])
+    mark_1 = polygon([[2.36 mm, 1.70 mm], [2.91 mm, 1.47 mm], [3.39 mm, 1.11 mm], [3.75 mm, 0.63 mm], [3.89 mm, 0.36 mm], [4.02 mm, -0.07 mm], [4.06 mm, -0.52 mm], [4.04 mm, -2.72 mm], [3.98 mm, -3.01 mm], [3.82 mm, -3.43 mm], [3.59 mm, -3.82 mm], [3.39 mm, -4.04 mm], [3.04 mm, -4.33 mm], [2.64 mm, -4.54 mm], [2.21 mm, -4.67 mm], [1.76 mm, -4.72 mm], [-2.06 mm, -4.70 mm], [-2.36 mm, -4.64 mm], [-2.78 mm, -4.48 mm], [-3.16 mm, -4.24 mm], [-3.39 mm, -4.04 mm], [-3.67 mm, -3.69 mm], [-3.89 mm, -3.30 mm], [-4.02 mm, -2.86 mm], [-4.06 mm, -2.42 mm], [-4.06 mm, -0.52 mm], [-4.02 mm, -0.07 mm], [-3.89 mm, 0.36 mm], [-3.75 mm, 0.63 mm], [-3.39 mm, 1.11 mm], [-3.16 mm, 1.31 mm], [-2.78 mm, 1.54 mm], [-2.50 mm, 1.66 mm], [-2.06 mm, 1.76 mm], [1.76 mm, 1.78 mm]])
+    mark_2 = polygon([[-1.08 mm, -3.37 mm], [-1.50 mm, -3.08 mm], [-1.65 mm, -2.78 mm], [-1.64 mm, -2.56 mm], [-1.57 mm, -2.38 mm], [-1.42 mm, -2.22 mm], [-1.25 mm, -2.14 mm], [-0.92 mm, -2.14 mm], [-0.40 mm, -2.43 mm], [0.00 mm, -2.52 mm], [0.40 mm, -2.43 mm], [0.92 mm, -2.14 mm], [1.18 mm, -2.12 mm], [1.45 mm, -2.24 mm], [1.63 mm, -2.52 mm], [1.64 mm, -2.82 mm], [1.50 mm, -3.08 mm], [1.11 mm, -3.36 mm], [0.64 mm, -3.57 mm], [0.23 mm, -3.66 mm], [-0.23 mm, -3.66 mm], [-0.64 mm, -3.57 mm]])
+    mark_3 = polygon([[1.42 mm, 0.69 mm], [1.94 mm, 0.70 mm], [2.11 mm, 0.66 mm], [2.34 mm, 0.53 mm], [2.50 mm, 0.32 mm], [2.57 mm, 0.07 mm], [2.55 mm, -0.49 mm], [2.43 mm, -0.73 mm], [2.20 mm, -0.92 mm], [1.94 mm, -0.99 mm], [1.38 mm, -0.97 mm], [1.11 mm, -0.83 mm], [0.95 mm, -0.62 mm], [0.88 mm, -0.36 mm], [0.92 mm, 0.24 mm], [1.11 mm, 0.53 mm]])
+    mark_4 = polygon([[-2.03 mm, 0.69 mm], [-1.51 mm, 0.70 mm], [-1.34 mm, 0.66 mm], [-1.11 mm, 0.53 mm], [-0.95 mm, 0.32 mm], [-0.88 mm, 0.07 mm], [-0.90 mm, -0.49 mm], [-1.02 mm, -0.73 mm], [-1.26 mm, -0.92 mm], [-1.51 mm, -0.99 mm], [-2.07 mm, -0.97 mm], [-2.34 mm, -0.83 mm], [-2.50 mm, -0.62 mm], [-2.57 mm, -0.36 mm], [-2.54 mm, 0.24 mm], [-2.34 mm, 0.53 mm]])
+    logo = move(mark_0 - mark_1 + mark_2 + mark_3 + mark_4, by: [-26.6 mm, 21.6 mm])
+    divider = rect(61 mm, 1 mm, center: [0, 11.6 mm])
+    d = text("POWERED BY CLAUDE", height: 4.4 mm, font: bold, at: [0, 5.2 mm], align: center) - rect(0.90 mm, 1.72 mm, center: [27.71 mm, 9.04 mm]) - rect(0.90 mm, 1.42 mm, center: [18.61 mm, 6.39 mm]) - rect(0.90 mm, 1.51 mm, center: [1.02 mm, 5.66 mm]) - rect(0.90 mm, 1.52 mm, center: [0.97 mm, 9.14 mm]) - rect(0.90 mm, 1.72 mm, center: [-4.64 mm, 9.04 mm]) - rect(0.90 mm, 1.58 mm, center: [-12.39 mm, 9.11 mm]) - rect(1.00 mm, 1.65 mm, center: [-26.92 mm, 9.13 mm]) - rect(1.00 mm, 1.65 mm, center: [-26.92 mm, 5.69 mm]) - rect(0.90 mm, 1.56 mm, center: [-31.25 mm, 7.26 mm])
+  }
+  maker_plate = cut(plate_plan, depth: 0.6 mm)
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame hinge = place(origin: [hinge_x, part_y, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.end, at: [0, 40 mm])
+}

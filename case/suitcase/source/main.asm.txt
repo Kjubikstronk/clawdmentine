@@ -1,0 +1,18 @@
+partdown 3
+assembly "Moving In suitcase" {
+  use case = part("case.part")
+  use door = part("door.part")
+  use grip = part("handle.part")
+  use heart = part("heart_wall.part")
+  use pin = part("pin.part")
+  use buddy = part("buddy.part")
+  joint swing = revolute(case.hinge, door.hinge, same_way: true, limit: -170..0 deg, at: -110 deg)
+  joint grip_fit = fixed(case.origin, grip.origin, same_way: true)
+  joint heart_fit = fixed(case.origin, heart.origin, same_way: true)
+  joint pin_fit = fixed(case.hinge, pin.hinge, same_way: true)
+  // He slides straight out once the door is open
+  joint slide_out = prismatic(case.exit, buddy.exit, same_way: true, limit: 0..60 mm, at: 0 mm)
+  use face = part("face.part")
+  joint face_fit = fixed(buddy.origin, face.back, same_way: true, offset_a: place(origin: [0, 6.18 mm, 38.03 mm], z: [0, -0.99255, 0.12187], x: [1, 0, 0]))
+  pose closed = [swing: 0 deg]
+}

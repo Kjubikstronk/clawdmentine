@@ -1,0 +1,10 @@
+partdown 3
+part "Clawdmentine" {
+  material "PLA"
+  color "#ff9a52"
+  bought
+  // His real outer size from the finished case, standing on the floor of the suitcase
+  body = import("buddy.stl", unit: "mm")
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame exit = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+}

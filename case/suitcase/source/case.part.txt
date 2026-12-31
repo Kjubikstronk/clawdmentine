@@ -1,0 +1,103 @@
+partdown 3
+part "Case" {
+  material "PLA"
+  color "#f4731c"
+  made by print(walls: 3, infill: 15)
+
+  param half_w = 43 mm in 42..50 mm "Half the inside width"
+  param half_h = 36.4 mm in 36..42 mm "Half the inside height"
+  param wall = 2.6 mm in 2.2..3.4 mm "Wall thickness"
+  let part_y = 8 mm
+  let catch_y = 35.5 mm
+  let pad_x = 25 mm
+  let pad_top = 2 * half_h + wall + 5.6 mm
+  // The suitcase outline, with the two straps that carry the handle
+  let outline_of = formula(g, is: rect(2 * half_w + 2 * g, 2 * half_h + 2 * g, center: [0, half_h], corner: 13.4 mm + g))
+  let strap = formula(s, is: rect(17 mm, 12 mm, center: [s * pad_x, pad_top - 6 mm], corner: 1.2 mm))
+  let hinge_x = -half_w - wall - 5.2 mm
+  // Tube with a closed back. It prints standing on that back
+  sketch body_plan on xz(-75.6 mm) {
+    body = outline_of(wall) + strap(1) + strap(-1)
+  }
+  body = extrude(body_plan, 67.6 mm)
+  back_bevel = chamfer(edges(body.start, body.sides), 2 mm)
+  // Two low feet. why: they lift the case 2 mm, so an open door that sags can't scrape the table
+  sketch foot_plan on yz(16 mm) { foot = polygon([[9 mm, -1 mm], [9 mm, -wall - 1 mm], [10 mm, -wall - 2 mm], [71 mm, -wall - 2 mm], [73 mm, -wall], [73 mm, -1 mm]]) }
+  foot = extrude(foot_plan, 12 mm)
+  foot_left = mirror(foot, across: yz)
+  // Room for him and, behind the heart wall, for the cable
+  sketch room_plan on xz(-part_y) { room = outline_of(0 mm) }
+  room = cut(room_plan, depth: 65 mm)
+
+  // Four corner posts hold the heart wall away from the cable
+  sketch post_plan on xz(-74 mm) {
+    tri = polygon([[half_w, 0], [half_w - 17 mm, 0], [half_w, 17 mm]])
+    low = tri + mirror(tri, across: y)
+    posts = (low + mirror(low, across: x, at: half_h)) & outline_of(1 mm)
+  }
+  posts = extrude(post_plan, 22.5 mm)
+
+  // Low rail between his feet, about 0.5 mm from them, so he can't slide sideways
+  sketch rail_plan on xz(-47 mm) { rail = polygon([[-9.5 mm, -1 mm], [9.5 mm, -1 mm], [9.5 mm, 0], [7.5 mm, 3.2 mm], [-7.5 mm, 3.2 mm], [-9.5 mm, 0]]) }
+  rail = extrude(rail_plan, 37 mm)
+
+  // why: he should sit snug. This rib fills the dip between his ears, 0.5 mm from him,
+  // so he is held by the body and not by the arms
+  sketch rib_plan on xz(-40 mm) { rib = polygon([[-6 mm, 67.1 mm], [6 mm, 67.1 mm], [8 mm, 68.35 mm], [10 mm, 69.85 mm], [12 mm, 71.25 mm], [14 mm, 2 * half_h + 0.6 mm], [-14 mm, 2 * half_h + 0.6 mm], [-12 mm, 71.25 mm], [-10 mm, 69.85 mm], [-8 mm, 68.35 mm]]) }
+  rib = extrude(rib_plan, 30 mm)
+  // Slopes: the back one prints without support, the front one guides him in
+  sketch slope_plan on yz {
+    back_slope = polygon([[33.7 mm, 67 mm], [45 mm, 67 mm], [45 mm, 2 * half_h], [33.7 mm + 2 * half_h - 67 mm, 2 * half_h]])
+    rail_slope = polygon([[43.8 mm, 3.2 mm], [43.8 mm, 3.6 mm], [47.6 mm, 3.6 mm], [47.6 mm, 0], [47 mm, 0]])
+    front_slope = polygon([[9 mm, 67 mm], [13 mm, 67 mm], [9 mm, 71 mm]])
+  }
+  slopes = cut(slope_plan, depth: 30 mm, both: true)
+
+  // Small bumps keep the heart wall in place
+  sketch bump_plan on xy(30 mm) {
+    bump = polygon([[half_w + 0.3 mm, 45.7 mm], [half_w - 0.7 mm, 47.7 mm], [half_w - 0.7 mm, 47.9 mm], [half_w + 0.3 mm, 48.9 mm]])
+    both = bump + mirror(bump, across: y)
+  }
+  bumps = extrude(bump_plan, 15 mm)
+
+  // T-shaped slots that the handle slides into from the front. The closed door locks it in
+  sketch slot_plan on xz(-part_y) {
+    tee = rect(12 mm, 2.6 mm, center: [pad_x, pad_top - 3.5 mm]) + rect(7 mm, 4 mm, center: [pad_x, pad_top - 0.6 mm])
+    slots = tee + mirror(tee, across: y)
+  }
+  slots = cut(slot_plan, depth: 38 mm)
+
+  // Hinge knuckles. why: the 45 degree web under each lets it print without support
+  sketch knuckle_plan on xy(12 mm) {
+    knuckle = circle(r: 5 mm, center: [hinge_x, part_y]) + polygon([[hinge_x - 3.535 mm, part_y + 3.535 mm], [-half_w - 1 mm, part_y + 11.27 mm + wall], [-half_w - 1 mm, part_y + 0.3 mm], [hinge_x, part_y]])
+  }
+  knuckle_low = extrude(knuckle_plan, 10 mm)
+  knuckle_high = extrude(knuckle_plan, 13 mm, from: 38 mm)
+  // why: the pin's head drops into the wide pocket at the top, so nothing sticks out
+  sketch bore_plan on place(origin: [hinge_x, part_y, 0], z: [0, -1, 0], x: [1, 0, 0]) {
+    bore = polygon([[0, 11 mm], [2.6 mm, 11 mm], [2.6 mm, 47.9 mm], [2.65 mm, 48.4 mm], [3.131 mm, 61.4 mm], [4.1 mm, 61.4 mm], [4.1 mm, 63.5 mm], [0, 63.5 mm]])
+  }
+  bore = cut(bore_plan, axis: y)
+  // Recess that the clasp's hook drops into. why: it is taller than the hook, so a door that sags a little still latches
+  let face_x = half_w + wall
+  // The hook grips this raised edge. why: it makes room for a deeper hook without thinning the wall
+  sketch edge_plan on xy(23.5 mm) { edge = polygon([[face_x - 0.3 mm, 28.7 mm], [face_x, 29 mm], [face_x + 0.6 mm, 31 mm], [face_x + 0.6 mm, 38 mm], [face_x - 0.3 mm, 38 mm]]) }
+  edge = extrude(edge_plan, 27 mm)
+  sketch catch_plan on xy(50.5 mm) {
+    recess = polygon([[face_x - 1.4 mm, catch_y + 0.977 mm], [face_x + 2 mm, catch_y - 0.985 mm], [face_x + 2 mm, catch_y + 7.9 mm], [face_x, catch_y + 5.9 mm], [face_x - 1.4 mm, catch_y + 4.5 mm]])
+    // Room for the thick root of the clasp
+    root = polygon([[face_x - 1.6 mm, part_y], [face_x - 1.6 mm, part_y - 1 mm], [face_x + 1 mm, part_y - 1 mm], [face_x + 1 mm, part_y + 2.6 mm]])
+  }
+  catch = cut(catch_plan, depth: 27 mm)
+
+  // Heart window in the back. A finger through both hearts pushes him out
+  sketch window_plan on body.start {
+    heart = turn(rect(12.6 mm, 12.6 mm, corner: [2 mm, 0, 0, 0]), 45 deg) + circle(d: 12.6 mm, center: [-4.455 mm, 4.455 mm]) + circle(d: 12.6 mm, center: [4.455 mm, 4.455 mm])
+    window = move(heart, by: [0, 38 mm])
+  }
+  window = cut(window_plan, depth: 4 mm)
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame exit = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame hinge = place(origin: [hinge_x, part_y, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.start, at: [0, 40 mm])
+}

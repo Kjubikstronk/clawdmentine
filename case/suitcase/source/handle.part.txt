@@ -1,0 +1,28 @@
+partdown 3
+part "Handle" {
+  material "PLA"
+  color "#f4731c"
+  made by print(walls: 4, infill: 30)
+  param reach = 21 mm in 18..30 mm "Height of the handle"
+  let pad_x = 25 mm
+  let pad_top = 81 mm
+  // The feet fill the slots, so the closed door holds them in
+  sketch feet_plan on xz(-45.8 mm) {
+    tee = rect(11.4 mm, 2.1 mm, center: [pad_x, pad_top - 3.5 mm]) + rect(6.4 mm, 5 mm, center: [pad_x, pad_top - 1 mm]) + rect(17 mm, 2.6 mm, center: [pad_x, pad_top + 1.6 mm], corner: 1 mm)
+    feet = tee + mirror(tee, across: y)
+  }
+  feet = extrude(feet_plan, 37.5 mm)
+  // why: the end on the plate prints a little wide, and it goes in first
+  ease = chamfer(edges(feet.start, feet.sides), 0.4 mm)
+  // One flat arch: prints lying on its back, with the layers along the pull
+  sketch arch_plan on xz(-45.8 mm) {
+    outer = rect(2 * pad_x + 9 mm, reach + 8 mm, center: [0, pad_top + 1 mm + (reach + 8 mm) / 2 - 8 mm], corner: 11 mm)
+    inner = rect(2 * pad_x - 9 mm, reach + 8 mm, center: [0, pad_top + 1 mm + (reach + 8 mm) / 2 - 16.5 mm], corner: 5 mm)
+    keep_box = rect(100 mm, 60 mm, center: [0, pad_top + 31 mm])
+    arch = (outer - inner) & keep_box
+  }
+  arch = extrude(arch_plan, 14 mm)
+  soft = chamfer(edges(arch.end, arch.sides), 1.2 mm)
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(arch.start, at: [0, 90 mm])
+}

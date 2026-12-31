@@ -1,0 +1,22 @@
+partdown 3
+part "Heart wall" {
+  material "PLA"
+  color "#f4731c"
+  made by print(walls: 3, infill: 15)
+  // why: 1.4 mm of room behind him holds the folded welcome card
+  // Keeps the cable away from him. It sits on the four posts
+  sketch plan on xz(-51.5 mm) {
+    panel = rect(85.4 mm, 72.2 mm, center: [0, 36.4 mm], corner: 13.1 mm)
+    rail_gap = rect(20 mm, 12 mm, center: [0, -2.3 mm])
+    // why: with this dip it passes the rib between his ears, so it goes straight in without tilting
+    rib_gap = polygon([[-6.8 mm, 66.4 mm], [6.8 mm, 66.4 mm], [15.5 mm, 72.6 mm], [15.5 mm, 74 mm], [-15.5 mm, 74 mm], [-15.5 mm, 72.6 mm]])
+    // Finger hole
+    heart = turn(rect(15 mm, 15 mm, corner: [2 mm, 0, 0, 0]), 45 deg) + circle(d: 15 mm, center: [-5.303 mm, 5.303 mm]) + circle(d: 15 mm, center: [5.303 mm, 5.303 mm])
+    wall = panel - rail_gap - rib_gap - move(heart, by: [0, 38 mm])
+  }
+  panel = extrude(plan, 2.4 mm)
+  // why: the edge on the plate prints a little wide, and it goes in first
+  ease = chamfer(edges(panel.start, panel.sides), 0.5 mm)
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(panel.start, at: [0, 37 mm])
+}

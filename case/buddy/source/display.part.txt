@@ -1,0 +1,33 @@
+partdown 3
+part "Round screen" {
+  material "Glass and FR4" (density: 2100 kg/m3)
+  color "#1b4f9c"
+  bought
+  // rough: corners and pin place read from photos; board size 36.7 x 42.74 and thicknesses measured, 3.33 in all with foil and 1.22 for the board
+  sketch board_plan on xz(-2.03 mm) { board = polygon([[-13 mm, -20.04 mm], [13 mm, -20.04 mm], [18.35 mm, -15.5 mm], [18.35 mm, 17 mm], [12 mm, 22.7 mm], [-12 mm, 22.7 mm], [-18.35 mm, 17 mm], [-18.35 mm, -15.5 mm]]) }
+  board = extrude(board_plan, 1.22 mm, down: true)
+  holes = hole(board.start, at: grid(center: [0, 0], count: [2, 2], step: [30 mm, 30 mm]), d: 2.5 mm)
+  sketch glass_plan on xz { glass = circle(d: 35.6 mm) + rect(24 mm, 6 mm, center: [0, -17.3 mm]) }
+  glass = extrude(glass_plan, 2.03 mm, down: true)
+  // rough: solder tips on the front, height and place read from a photo
+  sketch tip_plan on xz(-2.03 mm) { tips = circle(d: 1.8 mm, center: [-8.89 mm, 21.4 mm]) + circle(d: 1.8 mm, center: [-6.35 mm, 21.4 mm]) + circle(d: 1.8 mm, center: [-3.81 mm, 21.4 mm]) + circle(d: 1.8 mm, center: [-1.27 mm, 21.4 mm]) + circle(d: 1.8 mm, center: [1.27 mm, 21.4 mm]) + circle(d: 1.8 mm, center: [3.81 mm, 21.4 mm]) + circle(d: 1.8 mm, center: [6.35 mm, 21.4 mm]) + circle(d: 1.8 mm, center: [8.89 mm, 21.4 mm]) }
+  tips = extrude(tip_plan, 2 mm)
+  color tips "#c9ccd1"
+  // Pins with the jumper-wire connectors on them
+  sketch plug_plan on xz(-3.25 mm) { plugs = rect(20.3 mm, 2.5 mm, center: [0, 21.4 mm]) }
+  plugs = extrude(plug_plan, 16.5 mm, down: true)
+  color glass "#101418"
+  color plugs "#22262b"
+  // The face that the firmware shows, for looks only
+  sketch lit_plan on xz { lit = circle(d: 32.4 mm) }
+  lit = extrude(lit_plan, 0.1 mm)
+  sketch eye_plan on xz(0.1 mm) {
+    eye = rect(5.5 mm, 10 mm, center: [8 mm, 0.5 mm], corner: 2.5 mm)
+    smile = stroke([-2.6 mm, -4.5 mm], arc([2.6 mm, -4.5 mm], through: [0, -6.4 mm]), width: 1.2 mm)
+    face = eye + mirror(eye, across: y) + smile
+  }
+  eyes = extrude(eye_plan, 0.1 mm)
+  color lit "#ff8a3d"
+  color eyes "#1a1210"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

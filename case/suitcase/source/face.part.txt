@@ -1,0 +1,20 @@
+partdown 3
+part "His face" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#ff8b3d"
+  bought
+  // rough: only a picture of his face, for the 3D view
+  sketch disc_plan on xy { disc = circle(d: 34 mm) }
+  disc = extrude(disc_plan, 0.4 mm)
+  sketch eyes_plan on disc.top {
+    eye = slot(from: [-6.5 mm, -0.5 mm], to: [-6.5 mm, 3.5 mm], width: 5 mm)
+    eyes = eye + mirror(eye, across: y)
+    smile = stroke([-1.8 mm, -4 mm], arc([1.8 mm, -4 mm], through: [0, -5.4 mm]), width: 0.9 mm)
+  }
+  eyes = extrude(eyes_plan, 0.2 mm)
+  sketch leaf_plan on disc.top { leaf = move(ellipse(7 mm, 3.2 mm), by: [2.6 mm, 13 mm]) + move(ellipse(5 mm, 2.6 mm), by: [-2.4 mm, 12.6 mm]) }
+  leaf = extrude(leaf_plan, 0.2 mm)
+  color eyes.end "#2a1510"
+  color leaf.end "#4f9d3a"
+  frame back = place(origin: [0, 0, -0.4 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

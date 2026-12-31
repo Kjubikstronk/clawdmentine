@@ -1,0 +1,105 @@
+partdown 3
+part "Back half" {
+  material "PLA"
+  color "#f4731c"
+  made by print(walls: 3, infill: 10)
+  or made by print(process: "SLS"), material "PA12"
+  use front = part("front.part")
+
+  // why: the ribs stop 0.2 behind the screen's board. The whole screen measures 3.33 with its foil on, so about 3.25 without
+  param reach = 30.95 mm in 28..33 mm "Screen rib length"
+  // why: any standard cable should fit, so this takes plug bodies up to about 14.4 x 8.6
+  param plug_w = 15 mm in 11..17 mm "USB plug opening, width"
+  param plug_h = 9.2 mm in 6..10 mm "USB plug opening, height"
+  param play = 0.25 mm in 0.1..0.5 mm "Play at the seam and clips"
+
+  // Same axes as the front half: y = 0 is the flat face
+  let seam_y = front.seam_y
+  let in_y = front.hollow_end
+  let depth = front.depth
+  let z_floor = front.z_floor
+  let z_roof = front.z_roof
+  let half_w = front.half_w
+  let lean = front.lean
+  let stand_z = front.stand_z
+  let rim_t = 1.6 mm + play
+  let inner = formula(g, is: rect(2 * (half_w + g), z_roof - z_floor + 2 * g, center: [0, (z_roof + z_floor) / 2], corner: 9 mm + g))
+
+  // The soft outer shape, from skin.py. It prints on its back with no support
+  skin = import("skin_back.stl", unit: "mm")
+  seam = cut(above: xz(-seam_y))
+  flat_back = cut(below: xz(-depth))
+  sketch desk_plan on yz { ground = polygon([[-20 mm, stand_z - 20 mm * tan(lean)], [70 mm, stand_z + 70 mm * tan(lean)], [70 mm, -90 mm], [-20 mm, -90 mm]]) }
+  soles = cut(desk_plan)
+
+  // Hollow, with a thicker band at the seam that carries the rim. The band slopes so it prints clean
+  sketch narrow_plan on xz(-20 mm) { narrow = inner(-rim_t) }
+  narrow = cut(narrow_plan, depth: 6 mm)
+  sketch slope_a on xz(-24.1 mm) { a = inner(-rim_t) }
+  sketch slope_b on xz(-26 mm) { b = inner(0 mm) }
+  slope = cut(loft: [slope_a, slope_b])
+  sketch wide_plan on xz(-26 mm) { wide = inner(0 mm) }
+  wide = cut(wide_plan, depth: in_y - 26 mm)
+
+  // Rim that centers the two halves
+  sketch rim_plan on xz(-22 mm) { rim = inner(-play) - inner(-rim_t) }
+  rim = extrude(rim_plan, 3.5 mm)
+  // Gaps in the rim for the clips and the ESP32
+  sketch top_gap_plan on xz(-18 mm) { gap = rect(16.8 mm, 2.6 mm, center: [0, z_roof - 1.3 mm]) }
+  top_gap = cut(top_gap_plan, depth: 9 mm)
+  sketch low_gap_plan on xz(-18 mm) { gap = rect(41.2 mm, 2.6 mm, center: [0, z_floor + 1.3 mm]) }
+  low_gap = cut(low_gap_plan, depth: 9 mm)
+
+  // Three bending clips with deep, steep hooks. A curve at the root spreads the bend
+  // why: 0.5 and 0.65 hooks slipped off in printed tests. These are 1 deep, so the clips are 2 thick to bend that far
+  let tip_y = front.hook_y - 1.2 mm
+  let root = in_y + 0.5 mm
+  let hook = front.hook
+// why: a 0.6 gap behind the clips, because a 0.25 slit this long can fuse shut while printing
+  let clip = formula(t, is: polygon([[root, -0.6 mm], [20.5 mm, -0.6 mm], [19.5 mm, -play], [tip_y + 4.2 mm + play * 0.625, -play], [tip_y + 4.2 mm - hook * 0.625, hook], [tip_y + 2.6 mm, hook], [tip_y, -0.9 mm], [tip_y, -play - t], [19 mm, -play - t], [20.5 mm, -0.6 mm - t], [in_y - 2 mm, -0.6 mm - t], [in_y - 0.9 mm, -t - 0.95 mm], [in_y - 0.3 mm, -t - 1.5 mm], [in_y, -t - 2.6 mm], [root, -t - 2.6 mm]]))
+  sketch top_clip_plan on yz(-7.5 mm) { c = move(clip(2 mm), by: [0, z_roof]) }
+  top_clip = extrude(top_clip_plan, 15 mm)
+  sketch low_clip_plan on yz(11.6 mm) { c = move(mirror(clip(2 mm), across: x), by: [0, z_floor]) }
+  low_clip = extrude(low_clip_plan, 8.6 mm)
+  low_clip_2 = mirror(low_clip, across: yz)
+
+  // Four solid ribs that keep the screen in its seat. They grow out of the back and side walls
+  // why: they replace thin bent springs, which printed badly and broke
+  let end = in_y - reach
+  sketch rib_plan on xy(9.8 mm) { rib = polygon([[14 mm, root], [14 mm, end], [18.5 mm, end], [25 mm, 21 mm], [29.7 mm, 25 mm], [29.7 mm, root]]) }
+  rib_a = extrude(rib_plan, 2.4 mm)
+  rib_b = mirror(rib_a, across: yz)
+  ribs_low = mirror(rib_a + rib_b, across: xy)
+
+  // Rails that go on from the front half's rails
+  sketch rail_plan on yz((front.esp_w + front.esp_gap) / 2) { rail = rect(root - 22 mm, 5.6 mm, center: [(root + 22 mm) / 2, z_floor + 1.8 mm]) }
+  esp_rail = extrude(rail_plan, 1.6 mm)
+  esp_rail_2 = mirror(esp_rail, across: yz)
+
+  // A small finger over the middle of the board. It stops the board lifting when BOOT is pressed
+  // why: it starts above the USB opening and slopes down, so no part of it prints over air
+  sketch hold_plan on yz(-4 mm) { hold = polygon([[root, z_floor + 6.6 mm], [in_y, z_floor + 6.6 mm], [in_y - 1.9 mm, z_floor + 4.7 mm], [in_y - 5.5 mm, z_floor + 4.7 mm], [in_y - 7 mm, z_floor + 5.7 mm], [in_y - 7 mm, z_floor + 7 mm], [in_y - 2.8 mm, z_floor + 7 mm], [in_y, z_floor + 9.8 mm], [root, z_floor + 9.8 mm]]) }
+  hold_down = extrude(hold_plan, 8 mm)
+
+  // USB-C opening, one size right through the wall
+  // why: on the first real case the plug did not reach the socket, because a shoulder stood in front of it. Now nothing does. The board's corners still stop against the wall
+  sketch plug_plan on xz(-in_y + 0.01 mm) { plug = rect(plug_w, plug_h, center: [0, z_floor + 1.7 mm], corner: 3 mm) }
+  plug_opening = cut(plug_plan, depth: 9 mm)
+
+  // Cooling slots in a scallop-shell fan
+  let ray = formula(a, is: slot(from: [7 mm * sin(a), 7 mm * cos(a) - 9 mm], to: [20 mm * sin(a), 20 mm * cos(a) - 9 mm], width: 1.8 mm, end_width: 2.6 mm))
+  sketch vent_plan on xz(-in_y + 0.2 mm) { vents = ray(-52 deg) + ray(-26 deg) + ray(0 deg) + ray(26 deg) + ray(52 deg) }
+  vents = cut(vent_plan, depth: 9 mm)
+
+  // Coin slot under the belly, at the seam. It reaches 3 into the back half, enough for a 2.4 thick coin
+  sketch pry_plan on xz(-20 mm) { pry = rect(12 mm, 6 mm, center: [0, z_floor - 6 mm]) }
+  pry_slot = cut(pry_plan, depth: 4 mm)
+
+  // Pinholes in the belly that reach the ESP32's BOOT and RESET buttons with a toothpick
+  sketch pinhole_plan on xy(z_floor + 0.5 mm) { pins = circle(d: 3.2 mm, center: [3.1 mm, in_y - 8.8 mm]) + circle(d: 3.2 mm, center: [-3.1 mm, in_y - 8.8 mm]) }
+  pinholes = cut(pinhole_plan, depth: 9 mm)
+
+  // why: turned a quarter, so the tall clips don't wobble when the printer's bed moves back and forth
+  frame print_bed = place(origin: [0, depth, 0], z: [0, 1, 0], x: [0, 0, 1])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

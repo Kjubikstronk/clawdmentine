@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Clawdmentine</title>
+<script type="module" src="vendor/esp-web-tools/install-button.js"></script>
+<style>
+:root{color-scheme:light;--ink:#3a2418;--orange:#c4511d}
+body{margin:0;background:#fff8f1;color:var(--ink);font:18px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:40px 20px 60px}
+.face{width:120px;height:120px;border-radius:50%;background:#e8773a;display:flex;gap:26px;align-items:center;justify-content:center}
+.face i{width:15px;height:38px;background:#241710;border-radius:3px}
+h1{font-size:2rem;line-height:1.2;margin:24px 0 8px}
+li{margin:10px 0}
+button{font-weight:600;font-size:1.1rem;font-family:inherit;padding:14px 30px;border:0;border-radius:12px;background:var(--orange);color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.note{background:#ffe9d6;border-radius:12px;padding:14px 18px}
+a{color:#a33f12}
+</style>
+</head>
+<body><main>
+<div class="face" aria-hidden="true"><i></i><i></i></div>
+<h1>Install Clawdmentine</h1>
+<p class="note" role="status" id="status">The software isn't ready yet. Please come back later.</p>
+<template id="instructions">
+<p>This puts the software on your ESP32-C3 board and replaces anything already on it. Leave the screen unconnected for now.</p>
+<ol>
+<li>Plug the board into this computer with a USB-C data cable.</li>
+<li>Click <b>Connect</b> and choose the new device in the list.</li>
+<li>Click <b>Install</b>, and keep the cable plugged in until it finishes.</li>
+</ol>
+<esp-web-install-button manifest="manifest.json">
+<button slot="activate">Connect</button>
+<p slot="unsupported" class="note">This browser can't talk to the board. Open this page in Chrome or Edge on a computer.</p>
+<p slot="not-allowed" class="note">This page has to be opened over https to work.</p>
+</esp-web-install-button>
+<h2>Nothing in the list?</h2>
+<p>Hold <b>BOOT</b> on the board, press and release <b>RESET</b>, then let go of BOOT. Click <b>Connect</b> again. If the list is still empty, try another USB-C cable, because some only charge.</p>
+<p><a href="https://github.com/Kjubikstronk/clawdmentine#4-connect-the-wires">Finished? Go to the next step: connect the wires</a></p>
+</template>
+<script type="module">
+const status = document.querySelector("#status");
+try {
+  const response = await fetch("manifest.json", {cache: "no-cache"});
+  if (!response.ok) throw new Error();
+  const manifest = await response.json();
+  const build = manifest.builds.find(item => item.chipFamily === "ESP32-C3");
+  if (build?.parts?.length) {
+    for (const part of build.parts) {
+      const file = await fetch(new URL(part.path, response.url), {method: "HEAD"});
+      if (!file.ok || file.headers.get("content-length") === "0") throw new Error();
+    }
+    await customElements.whenDefined("esp-web-install-button");
+    status.replaceWith(document.querySelector("#instructions").content.cloneNode(true));
+  }
+} catch {
+  status.textContent = "The software couldn't be found. Please try again later.";
+}
+</script>
+</main></body></html>

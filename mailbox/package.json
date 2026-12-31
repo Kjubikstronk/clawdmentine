@@ -1,0 +1,10 @@
+{
+  "name": "clawdmentine-mailbox",
+  "version": "1.0.0",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "description": "A tiny private mailbox that lets Clawdmentine see when Claude works in the cloud",
+  "scripts": { "deploy": "wrangler deploy", "test": "node test/test.mjs" },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

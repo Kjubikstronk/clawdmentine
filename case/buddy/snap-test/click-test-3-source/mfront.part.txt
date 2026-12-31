@@ -1,0 +1,18 @@
+partdown 3
+part "Mini front" {
+  material "PLA"
+  made by print(walls: 3, infill: 15)
+  // A small closed box with the same clips, grooves and play as the real case
+  let h = 8 mm
+  let hook_y = 14.2 mm
+  param hook = 1 mm in 0.5..1.1 mm "How far the clips hook in"
+  sketch outer_plan on xz(-8 mm) { outer = rect(17.4 mm, 2 * h + 6.4 mm, corner: 2 mm) }
+  outer = extrude(outer_plan, 13 mm, down: true)
+  sketch inner_plan on xz(-10.4 mm) { inner = rect(12 mm, 2 * h) }
+  inner = cut(inner_plan, depth: 20 mm)
+  sketch groove_plan on yz(5 mm) { g = polygon([[hook_y, h - 0.5 mm], [hook_y, h + hook + 0.35 mm], [hook_y + 3 mm - (hook + 0.35 mm) * 0.625, h + hook + 0.35 mm], [hook_y + 3.3125 mm, h - 0.5 mm]]) }
+  groove = cut(groove_plan, depth: 10 mm)
+  groove_2 = mirror(groove, across: xy)
+  frame print_bed = place(origin: [0, 8 mm, 0], z: [0, -1, 0], x: [0, 0, 1])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

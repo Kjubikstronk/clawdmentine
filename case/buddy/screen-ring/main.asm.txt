@@ -1,0 +1,7 @@
+partdown 3
+assembly "Screen ring test" {
+  use ring = part("ring.part")
+  use screen = part("display.part")
+  joint a = fixed(world, ring.origin, same_way: true)
+  joint b = fixed(ring.origin, screen.seat, same_way: true, offset_a: place(origin: [0, 1.6 mm, 0], z: [0, 0, 1], x: [1, 0, 0]))
+}

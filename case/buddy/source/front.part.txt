@@ -1,0 +1,108 @@
+partdown 3
+part "Front half" {
+  material "PLA"
+  color "#f4731c"
+  made by print(walls: 3, infill: 10)
+  or made by print(process: "SLS"), material "PA12"
+
+  // why: these are the fit sizes. Change them here after the fit test, and the back half follows
+  param glass_d = 35.6 mm in 34..38 mm "Screen glass diameter"
+  param glass_gap = 0.9 mm in 0.2..1.4 mm "Play around the glass"
+  // rough: board length and width from listings of the same board, not measured on the user's
+  param esp_w = 18 mm in 17..20 mm "ESP32 board width"
+  param esp_gap = 0.6 mm in 0.2..1.4 mm "Play beside the ESP32"
+  param esp_l = 22.7 mm in 21..27 mm "ESP32 board length"
+  // why: less play here lets the plug seat fully, because the board can't slide away from it
+  param esp_slide = 0.3 mm in 0.1..1 mm "Play in front of the ESP32"
+  param esp_slot = 1.7 mm in 1.2..2.4 mm "Slot for the ESP32's front edge"
+  param lean = 7 deg in 0..12 deg "Lean back"
+
+  // Where things are, from the flat face (y = 0) to the back
+  let seam_y = 21 mm
+  let hollow_end = 36 mm
+  let depth = 40 mm
+  let lip_t = 1.6 mm
+  let face_t = 3.4 mm
+  let half_w = 29.4 mm
+  let z_floor = -25 mm
+  let z_roof = 26.5 mm
+  // why: leaves room under a long straight USB plug
+  let stand_z = -38.5 mm
+  let inner = formula(g, is: rect(2 * (half_w + g), z_roof - z_floor + 2 * g, center: [0, (z_roof + z_floor) / 2], corner: 9 mm + g))
+
+  // The soft outer shape. why: this look can't be drawn with plain fillets, so skin.py makes it.
+  // It is already shaped to print face down with no support
+  skin = import("skin_front.stl", unit: "mm")
+  seam = cut(below: xz(-seam_y))
+  flat_face = cut(above: xz)
+
+  // The slope of the desk under the feet sets the lean
+  sketch desk_plan on yz { ground = polygon([[-20 mm, stand_z - 20 mm * tan(lean)], [70 mm, stand_z + 70 mm * tan(lean)], [70 mm, -90 mm], [-20 mm, -90 mm]]) }
+  soles = cut(desk_plan)
+
+  // Hollow for the wires and boards
+  // why: its front edge slopes, so the round outside keeps a full wall there
+  sketch slope_a on xz(-face_t) { a = inner(-1.8 mm) }
+  sketch slope_b on xz(-face_t - 1.8 mm) { b = inner(0 mm) }
+  hollow_slope = cut(loft: [slope_a, slope_b])
+  sketch hollow_plan on xz(-face_t - 1.8 mm) { hollow = inner(0 mm) }
+  hollow = cut(hollow_plan, depth: seam_y)
+
+  // Window over the lit part of the screen
+  sketch window_plan on xz { window = circle(d: glass_d - 2.2 mm) }
+  window = cut(window_plan)
+  let win_r = (glass_d - 2.2 mm) / 2
+  sketch bevel_plan on xy { cone = polygon([[0, -1 mm], [win_r + 2.2 mm, -1 mm], [win_r - 0.4 mm, 1.6 mm], [0, 1.6 mm]]) }
+  window_bevel = cut(bevel_plan, axis: y)
+
+  // why: the glass sets where the screen sits, since boards of this kind differ in size
+  sketch glass_plan on xz(-lip_t) {
+    seat = circle(d: glass_d + glass_gap)
+    ribbon = rect(27 mm, 14 mm, center: [0, -17.4 mm], corner: 1 mm)
+    pocket = seat + ribbon
+  }
+  glass_seat = cut(glass_plan, depth: face_t)
+
+  // Room for the screen's 8 solder tips, which stick out of the front of its board above the glass
+  // rough: tips up to 2.4 tall fit. Their place is read from a ruler photo, about 0.5 off at most; their height is a guess
+  sketch tip_plan on xz(-1.2 mm) { tips = rect(21.6 mm, 5.4 mm, center: [0, 21.7 mm], corner: 1 mm) }
+  tip_pocket = cut(tip_plan, depth: face_t)
+  // why: opens the pocket into the glass seat, so no paper-thin wall is left between them
+  sketch tip_join_plan on xz(-lip_t) { join = rect(21.6 mm, 5 mm, center: [0, 17.5 mm]) }
+  tip_join = cut(tip_join_plan, depth: face_t)
+
+  // Stop that the ESP32's front edge slides into
+  let board_front = hollow_end - esp_l
+  sketch stop_plan on yz(-5.5 mm) {
+    hook = polygon([[board_front + 1.2 mm, z_floor - 1 mm], [board_front + 1.2 mm, z_floor + 6.45 mm], [board_front - 2.2 mm, z_floor + 6.45 mm], [board_front - 8.4 mm, z_floor - 1 mm]])
+  }
+  esp_stop = extrude(stop_plan, 11 mm)
+  sketch slot_plan on yz(8 mm) { slot = rect(3 mm + esp_slide, esp_slot, center: [board_front + 1.5 mm - esp_slide / 2, z_floor + 3.8 mm]) }
+  esp_slot_cut = cut(slot_plan, depth: 16 mm)
+  // why: wide shoulders beside the antenna, so the board's whole front edge takes the push of the plug
+  sketch shoulder_plan on yz(-8 mm) { block = polygon([[board_front - esp_slide, z_floor - 1 mm], [board_front - esp_slide, z_floor + 4.8 mm], [board_front - esp_slide - 1.8 mm, z_floor + 4.8 mm], [board_front - esp_slide - 7.4 mm, z_floor - 1 mm]]) }
+  esp_shoulders = extrude(shoulder_plan, 16 mm)
+  // Room for the antenna under the board's front edge
+  sketch antenna_plan on yz(4 mm) { antenna = rect(3 mm + esp_slide, 2.2 mm, center: [board_front + 1.5 mm - esp_slide / 2, z_floor + 2.5 mm]) }
+  antenna_room = cut(antenna_plan, depth: 8 mm)
+
+  // Rails that keep the ESP32 in line with its USB hole
+  sketch rail_plan on yz((esp_w + esp_gap) / 2) { rail = polygon([[seam_y, z_floor - 1 mm], [seam_y, z_floor + 4.6 mm], [11.6 mm, z_floor + 4.6 mm], [6 mm, z_floor - 1 mm]]) }
+  esp_rail = extrude(rail_plan, 1.6 mm)
+  esp_rail_2 = mirror(esp_rail, across: yz)
+
+  // Grooves that catch the back half's three clips
+  let hook_y = 14.2 mm
+  // why: 0.65 with a flatter catch slipped apart in the second printed test
+  param hook = 1 mm in 0.5..1.1 mm "How far the clips hook in"
+  let groove = formula(d, is: polygon([[hook_y, -0.5 mm], [hook_y, d], [hook_y + 3 mm - d * 0.625, d], [hook_y + 3.3125 mm, -0.5 mm]]))
+  sketch top_groove_plan on yz(8.1 mm) { g = move(groove(hook + 0.35 mm), by: [0, z_roof]) }
+  top_groove = cut(top_groove_plan, depth: 16.2 mm)
+  sketch low_groove_plan on yz(20.8 mm) { g = move(mirror(groove(hook + 0.35 mm), across: x), by: [0, z_floor]) }
+  low_groove = cut(low_groove_plan, depth: 9.8 mm)
+  low_groove_2 = mirror(low_groove, across: yz)
+
+  frame print_bed = place(origin: [0, 0, 0], z: [0, -1, 0], x: [0, 0, 1])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame desk = place(origin: [0, 0, stand_z], z: [0, -sin(lean), cos(lean)], x: [1, 0, 0])
+}

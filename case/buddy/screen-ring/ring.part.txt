@@ -1,0 +1,12 @@
+partdown 3
+part "Screen ring" {
+  material "PLA"
+  made by print(walls: 3, infill: 15)
+  // The real front half around the screen, cut out, so the ring always matches the case
+  body = import("front.part")
+  sketch keep_plan on xz { others = rect(200 mm, 200 mm) - (circle(d: 43 mm) + rect(26 mm, 26 mm, center: [0, 13 mm], corner: 2 mm) + rect(31 mm, 26 mm, center: [0, -13 mm], corner: 2 mm)) }
+  others = cut(keep_plan, depth: 60 mm)
+  behind = cut(below: xz(-3.4 mm))
+  frame print_bed = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

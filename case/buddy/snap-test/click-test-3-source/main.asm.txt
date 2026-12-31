@@ -1,0 +1,7 @@
+partdown 3
+assembly "Mini click test" {
+  use shell = part("mfront.part")
+  use cover = part("mback.part")
+  joint a = fixed(world, shell.origin, same_way: true)
+  joint b = fixed(shell.origin, cover.origin, same_way: true)
+}

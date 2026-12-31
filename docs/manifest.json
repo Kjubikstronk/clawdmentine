@@ -1,0 +1,15 @@
+{
+  "name": "Clawdmentine",
+  "version": "2026.12.31-28",
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "parts": [
+        {
+          "path": "https://raw.githubusercontent.com/Kjubikstronk/clawdmentine/main/firmware/clawdmentine.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

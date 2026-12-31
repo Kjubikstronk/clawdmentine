@@ -1,0 +1,11 @@
+partdown 3
+assembly "Clawdmentine buddy" {
+  use shell = part("front.part")
+  use cover = part("back.part")
+  use screen = part("display.part")
+  use esp = part("esp32.part")
+  joint stand = fixed(world, shell.desk, same_way: true)
+  joint close_back = fixed(shell.origin, cover.origin, same_way: true)
+  joint screen_fit = fixed(shell.origin, screen.seat, same_way: true, offset_a: place(origin: [0, 1.6 mm, 0], z: [0, 0, 1], x: [1, 0, 0]))
+  joint esp_fit = fixed(shell.origin, esp.seat, same_way: true, offset_a: place(origin: [0, 36 mm, -25 mm], z: [0, 0, 1], x: [1, 0, 0]))
+}

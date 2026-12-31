@@ -1,0 +1,36 @@
+name: Tests
+on:
+  push:
+    paths: ['firmware/**', 'helper/**', '.github/workflows/tests.yml']
+  pull_request:
+    paths: ['firmware/**', 'helper/**', '.github/workflows/tests.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Status, chats, mailbox and update rules
+        working-directory: firmware
+        run: |
+          build() { g++ -std=c++17 -Wall -Wextra -O1 -fsanitize=address,undefined "$@" -o t && ./t; }
+          build tests/test_state.cpp clawdmentine/state.cpp
+          build tests/test_chats.cpp clawdmentine/{chats,state}.cpp
+          build tests/test_mailbox.cpp clawdmentine/{chats,mailbox,state}.cpp
+          build tests/test_update.cpp
+          build tests/test_wifi_save.cpp
+          build tests/test_heat.cpp
+          build tests/test_scout.cpp clawdmentine/{scout,state}.cpp
+      - name: Faces, special moments and the display
+        working-directory: firmware
+        run: |
+          gcc -O1 -c clawdmentine/qrcodegen.c -o qr.o
+          for t in face moments nights panel secrets startup; do
+            g++ -std=c++17 -O1 -fsanitize=address,undefined tests/test_$t.cpp clawdmentine/{face,gfx,font_data,screens,extras,digits_data,nights,nights_sky,nights_close,days,party,night_plan,secrets,secrets_glass,secrets_pocket,secret_plan,scout,startup,state}.cpp qr.o -o t && ./t
+          done
+      - name: Link scripts for Windows and Mac
+        run: |
+          bash firmware/tests/test_helper.sh
+          python3 firmware/tools/embed_helper.py
+          git diff --exit-code firmware/clawdmentine/link_script.h

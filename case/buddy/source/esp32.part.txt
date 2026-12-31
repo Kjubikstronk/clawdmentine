@@ -1,0 +1,17 @@
+partdown 3
+part "ESP32-C3 Super Mini" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#2a2d33"
+  bought
+  // rough: sizes of a common ESP32-C3 Super Mini. Lies with its chips down and its pins up. z = 0 is the belly floor
+  sketch board_plan on xy(3.2 mm) { board = rect(17.8 mm, 22.7 mm, center: [0, -11.35 mm], corner: 0.8 mm) }
+  board = extrude(board_plan, 1.1 mm)
+  sketch usb_plan on xz(-1.2 mm) { usb = rect(8.9 mm, 3.2 mm, center: [0, 1.6 mm], corner: 1.2 mm) }
+  usb = extrude(usb_plan, 7.5 mm)
+  sketch button_plan on xy(3.4 mm) { button = rect(3 mm, 4 mm, center: [3.1 mm, -8.8 mm]) + rect(3 mm, 4 mm, center: [-3.1 mm, -8.8 mm]) }
+  buttons = extrude(button_plan, 2.1 mm, down: true)
+  sketch plug_plan on xy(4.2 mm) { plugs = rect(2.5 mm, 20.3 mm, center: [7.62 mm, -11.4 mm]) + rect(2.5 mm, 20.3 mm, center: [-7.62 mm, -11.4 mm]) }
+  plugs = extrude(plug_plan, 16.5 mm)
+  color usb "#b9bec6"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
