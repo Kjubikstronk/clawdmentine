@@ -3,6 +3,7 @@
 // party.cpp use it, and only one scene plays at a time.
 #pragma once
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include "face.h"
 #include "gfx.h"
@@ -112,12 +113,17 @@ inline void veil(uint16_t* row, int a, int b, uint16_t c, uint8_t alpha) {
 }
 // Most of the time only he moves and not the camera. Then every row is where it was in the last
 // picture, and all the roots are worked out already.
-inline int16_t shadeAt[H];
-inline uint8_t from[HILLS][H], to[HILLS][H];  // W fits in a byte, and memory is short
-inline uint16_t skyRow[H][2];
-inline uint8_t known[H];  // bit 0: shadeAt, bits 1 to 6: the hills, bit 7: skyRow
+// Made when the first scene plays: the setup WiFi needs this memory, and no scene plays there.
+struct Rows {
+  int16_t shadeAt[H];
+  uint8_t from[HILLS][H], to[HILLS][H];  // W fits in a byte, and memory is short
+  uint16_t skyRow[H][2];
+  uint8_t known[H];  // bit 0: shadeAt, bits 1 to 6: the hills, bit 7: skyRow
+};
+inline Rows* rows = nullptr;
 // Once for each picture, before behind().
 inline void ready() {
+  if (!rows && !(rows = (Rows*)calloc(1, sizeof(Rows)))) return;
   static float sky[3];
   static Hill was[HILLS];
   static uint16_t colours[4];
@@ -128,9 +134,11 @@ inline void ready() {
   if (memcmp(colours, c, sizeof c)) memcpy(colours, c, sizeof c), old |= 0x80;
   for (int i = 0; i < hillCount; i++)
     if (memcmp(&was[i], &hills[i], sizeof was[i])) was[i] = hills[i], old |= 2 << i;
-  if (old) for (auto& k : known) k &= ~old;
+  if (old) for (auto& k : rows->known) k &= ~old;
 }
 inline void behind(int y, uint16_t* row) {
+  if (!rows) return span(row, 0, W, skyLow, skyLow);  // no memory left: a plain sky
+  auto& [shadeAt, from, to, skyRow, known] = *rows;
   if (!(known[y] & 1)) {
     known[y] |= 1;
     shadeAt[y] = (int16_t)floorf(clampf((cam.hy + (y - cam.my) / cam.zoom) * (255 / 215.f), -9, 300));

@@ -1,6 +1,6 @@
 {
   "name": "Clawdmentine",
-  "version": "2026.12.31-28",
+  "version": "2027.01.01-29",
   "builds": [
     {
       "chipFamily": "ESP32-C3",

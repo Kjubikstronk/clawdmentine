@@ -42,14 +42,19 @@ void clear(uint16_t c) {
 // dither. It works on four pixels at a time, because this runs for every frame
 // and the ESP32-C3 has about 5 million cycles for each one.
 constexpr int GLOW = 13;                    // steps of light bounced back from the desk
-typedef const uint32_t (*Shades)[GLOW][64];
+// Two dithered pixels for the even rows. The odd rows use the next step with its halves swapped, which
+// gives exactly their own colours and needs half the memory.
+typedef const uint32_t (*Shades)[65];
+static inline uint32_t shadeOf(const uint32_t* steps, int k, bool odd) {
+  uint32_t two = steps[k + odd];
+  return odd ? two >> 16 | two << 16 : two;
+}
 // The colours of a ball, from its light side to its shadow.
 static Shades shades(uint16_t hi, uint16_t mid, uint16_t shd, uint16_t bounce) {
-  static uint32_t ramp[2][GLOW][64];        // two dithered pixels for even and odd rows
+  static uint32_t ramp[GLOW][65];
   static uint16_t was[4];
   static bool ready = false;
   if (!ready || was[0] != hi || was[1] != mid || was[2] != shd || was[3] != bounce) {
-    static const int8_t DITHER[2][2] = {{-2, 1}, {2, -1}};
     for (int g = 0; g < GLOW; g++) {
       uint16_t c[64];
       for (int i = 0; i < 64; i++) {
@@ -57,9 +62,7 @@ static Shades shades(uint16_t hi, uint16_t mid, uint16_t shd, uint16_t bounce) {
         if (g) c[i] = mix(c[i], bounce, (uint8_t)(g * 8));
       }
       auto at = [&](int i) -> uint32_t { return c[i < 0 ? 0 : i > 63 ? 63 : i]; };
-      for (int r = 0; r < 2; r++) {
-        for (int i = 0; i < 64; i++) ramp[r][g][i] = at(i + DITHER[r][0]) | at(i + DITHER[r][1]) << 16;
-      }
+      for (int i = 0; i < 65; i++) ramp[g][i] = at(i - 2) | at(i + 1) << 16;
     }
     was[0] = hi; was[1] = mid; was[2] = shd; was[3] = bounce;
     ready = true;
@@ -104,12 +107,12 @@ void clearSphere(uint16_t hi, uint16_t mid, uint16_t shd, uint16_t bounce,
     int x = from * 2 - 118, xl = from * 2 + 2 - lx;  // middle of the first four pixels
     int r2 = x * x + dy * dy, l2 = xl * xl + dl * dl;
     int rStep = 8 * x + 16, lStep = 8 * xl + 16;
-    const uint32_t (*c)[64] = ramp[y & 1];
+    const bool odd = y & 1;
     int i = from;
     auto plain = [&](int stop) {
       for (; i < stop; i += 2) {
         int k = (l2 >> 9) + (r2 >> 10);
-        uint32_t two = c[0][k > 63 ? 63 : k];
+        uint32_t two = shadeOf(ramp[0], k > 63 ? 63 : k, odd);
         row[i] = two;
         if (i + 1 < W / 2) row[i + 1] = two;
         r2 += rStep; rStep += 32;
@@ -124,7 +127,7 @@ void clearSphere(uint16_t hi, uint16_t mid, uint16_t shd, uint16_t bounce,
         g = g * rise >> 8;
         if (i > 67) g = g * (95 - i) * 2341 >> 16;  // fades out towards the right
         g = g > 0 ? (g + 2) >> 2 : 0;
-        uint32_t two = c[g < GLOW ? g : GLOW - 1][k > 63 ? 63 : k];
+        uint32_t two = shadeOf(ramp[g < GLOW ? g : GLOW - 1], k > 63 ? 63 : k, odd);
         row[i] = two;
         if (i + 1 < W / 2) row[i + 1] = two;
         r2 += rStep; rStep += 32;
@@ -303,7 +306,7 @@ void ball(float cx, float cy, float rx, float ry, uint16_t hi, uint16_t mid, uin
     int from = (int)ceilf(left), to = (int)floorf(right);
     if (from > W - 1 || to < 0 || to < from) continue;
     uint16_t* row = fb + y * W;
-    const uint32_t (*c)[64] = ramp[y & 1];
+    const bool odd = y & 1;
     // Whole numbers only from here to the end of the row.
     const bool low = v > 16;
     const int rise = v < 64 ? (int)(v - 16) : 48;
@@ -318,7 +321,7 @@ void ball(float cx, float cy, float rx, float ry, uint16_t hi, uint16_t mid, uin
         g = g > 0 ? (g + 2) >> 2 : 0;
         if (g > GLOW - 1) g = GLOW - 1;
       }
-      return c[g][k < 0 ? 0 : k];
+      return shadeOf(ramp[g], k < 0 ? 0 : k, odd);
     };
     // Single pixels, at the ends. Places on the ball are in 1/256 here.
     const int first = from, uFirst = (int)((from - cx) * du * 65536), v8 = (int)(v * 256);

@@ -26,9 +26,10 @@ float after(float t, float speed, float calm) { return t < 0 || t * calm > 1 ? 0
 // ---- Light: beams from the ceiling, and where they reach the floor ----
 struct Beam { float x0, x1, a; uint16_t c; } beams[3];
 // Where each beam is on each row. It only changes when the light or the camera moves.
-uint8_t left[3][H], right[3][H];
-uint8_t strong[3][H];
+struct Reach { uint8_t left[3][H], right[3][H], strong[3][H]; }* reach = nullptr;  // made for the first party
 void aim() {
+  if (!reach && !(reach = (Reach*)calloc(1, sizeof(Reach)))) return;
+  auto& [left, right, strong] = *reach;
   static Beam was[3];
   static float view[3];
   const float now[3] = {cam.zoom, cam.mx, cam.my};
@@ -49,6 +50,8 @@ void aim() {
   }
 }
 void lights(int y, uint16_t* row) {
+  if (!reach) return;
+  auto& [left, right, strong] = *reach;
   for (int i = 0; i < 3; i++) veil(row, left[i][y], right[i][y], beams[i].c, strong[i][y]);
 }
 

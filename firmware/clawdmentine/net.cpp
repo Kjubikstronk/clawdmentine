@@ -141,9 +141,8 @@ static Sky skyFor(int code) {  // WMO weather codes
 // One task does all asking, for the weather and the mailbox.
 // Its memory is set aside when the program is built. While WiFi runs, there may
 // not be a big enough free piece left to start a task.
-static StackType_t netStack[5120];
-static StaticTask_t netMemory;
 static TaskHandle_t netWorker = nullptr;
+static bool worker();
 enum : uint32_t { ASK_WEATHER = 1, ASK_MAIL = 2 };
 // What the last try came to, for /api/state: words, and the HTTP code if there was one.
 static const char* volatile weatherNote = "off";
@@ -242,7 +241,7 @@ static void mailLoop(uint32_t now) {
   if (!mailbox.on()) return;
   if (now - mailHeard > 180000) mailbox.lost(now), mailHeard = now;
   mailbox.loop(now);
-  if (!info.connected || mail.running || (int32_t)(now - mailDue) < 0) return;
+  if (!info.connected || mail.running || (int32_t)(now - mailDue) < 0 || !worker()) return;
   strlcpy(mail.host, mailbox.host, sizeof mail.host);
   snprintf(mail.key, sizeof mail.key, "Bearer %s", mailbox.key);
   mail.round = mailRound;
@@ -344,6 +343,11 @@ static void netTask(void*) {
     }
   }
 }
+// Made for the first question, not at the start: the setup WiFi needs this memory. Nobody asks anything there.
+static bool worker() {
+  if (!netWorker) xTaskCreate(netTask, "asking", 5120, nullptr, 1, &netWorker);
+  return netWorker;
+}
 
 static void forgetWeather() {
   screens::weather = Weather();
@@ -374,7 +378,7 @@ static void weatherLoop(uint32_t now) {
   }
   // weatherAt can be a millisecond ahead of now, so compare with a sign.
   if (weatherAt && (int32_t)(now - weatherAt) > 3 * 3600000) screens::weather = Weather(), weatherAt = 0;  // too old
-  if (!info.connected || !latitude.length() || job.running || (int32_t)(now - weatherDue) < 0) return;
+  if (!info.connected || !latitude.length() || job.running || (int32_t)(now - weatherDue) < 0 || !worker()) return;
   weatherDue = (now + 2 * 60000) | 1;  // the next try, if this one fails
   snprintf(job.url, sizeof job.url,
            "http://%s/v1/forecast?latitude=%s&longitude=%s&timeformat=unixtime"
@@ -1043,7 +1047,6 @@ void begin(State& st) {
   ScoutMemory m;
   if (prefs.getBytes("scout", &m, sizeof m) == sizeof m && m.version == ScoutMemory::FORMAT) screens::scout.memory = m;
   if (mailbox.set(prefs.getString("mailbox", "").c_str())) mailNote = "waiting";
-  netWorker = xTaskCreateStatic(netTask, "asking", sizeof netStack, nullptr, 1, netStack, &netMemory);
   rotation = prefs.getUChar("rot", 0) & 3;
   loadCentering();
   brightness = prefs.getUChar("bright", 255);
@@ -1062,7 +1065,9 @@ void begin(State& st) {
   snprintf(info.host, sizeof info.host, "%s.local", hostName);
   WiFi.persistent(false);
   WiFi.setHostname(hostName);
-  if (ssid.length()) {
+  bool setUp = prefs.getBool("hotspot", false);  // he lost his WiFi and restarted for the setup, see loop()
+  if (setUp) prefs.remove("hotspot");
+  if (ssid.length() && !setUp) {
     info.joining = true;
     WiFi.mode(WIFI_STA);
     WiFi.setSleep(false);  // answer hooks quickly
@@ -1071,6 +1076,7 @@ void begin(State& st) {
     if (prefs.getBool("joined", false)) giveUp = GIVE_UP_START;
   } else {
     startHotspot();
+    lastTry = millis();
   }
   configTzTime(tz.c_str(), "pool.ntp.org", "time.cloudflare.com");
 
@@ -1189,6 +1195,11 @@ void loop(uint32_t now) {
   info.lost = !info.setup && !info.joining && now - downSince > 8000;
   if (!info.setup && now - downSince > giveUp) {
     Serial.println("Can't join the saved WiFi, opening the setup hotspot");
+    // The hotspot needs a lot of memory. What he used while he was online is only free again after a restart.
+    if (giveUp == GIVE_UP_LATER && prefs.putBool("hotspot", true)) {
+      delay(200);
+      ESP.restart();
+    }
     startHotspot();
     lastTry = now;
   } else if (info.setup && now - lastTry > 60000 &&
