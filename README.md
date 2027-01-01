@@ -61,6 +61,7 @@ The case has two halves that click together. Your buddy works without a case too
 1. Measure your ESP32 board with a ruler. The case fits boards that are about 18 mm wide and 22.4 to 23 mm long, without the part of the USB port that sticks out.
 2. Wash the print plate with warm water and dish soap, and dry it. His face lies flat on it.
 3. Download [`belly-button.3mf`](case/belly-button/print/belly-button.3mf?raw=true) and open it in Bambu Studio, or in the program for your printer. Both halves are on one plate. If it says that the file isn't from Bambu Lab and only loads the shapes, that's fine.
+   **Bambu Lab A1 mini?** Take [`belly-button-a1-mini.3mf`](case/belly-button/print/belly-button-a1-mini.3mf?raw=true) instead. It already has all the settings below, so you can go straight to **Slice plate**.
 4. At the top left, pick your printer, your plate and **PLA**.
 5. Copy these settings into the settings on the left:
 
@@ -71,14 +72,14 @@ The case has two halves that click together. Your buddy works without a case too
 | Walls | 3 |
 | Infill | 10%, gyroid |
 | Supports | Off |
-| Brim | **Front half: outer brim, 5 mm.** This is a thin rim that holds the part on the plate. **Back half: no brim** |
+| Brim | **No-brim**, for both halves. A brim leaves an ugly edge around his face. Only if a corner lifts off the plate, try again with an outer brim of 5 mm |
 | Outer wall speed | 40 mm/s |
 | Shortest time per layer | 12 seconds |
 | Auto-orient, auto-arrange | **Don't use them.** The parts already lie the right way, and the thin clips break more easily if they are turned |
 
 6. Click **Slice plate**, then **Print plate**. It uses about 41 g of filament and takes about 4 and a half hours.
 7. Let the plate cool down completely. Take it off the printer and bend it until the parts pop loose. **Hold the back half at its low outer edge.** Never pull at the tall clips, because they can snap.
-8. Break off the brim, and pull out any thin plastic threads inside.
+8. Pull out any thin plastic threads inside.
 
 **Something doesn't fit?** [Open an issue](https://github.com/Kjubikstronk/clawdmentine/issues/new) with your measurements and a photo. If you know 3D design, the [case notes](case/belly-button/README.md) say where to change the sizes.
 
@@ -378,7 +379,7 @@ Your WiFi, your settings and the link to your computer stay.
 | The loading page shows an error or stops | Unplug the board, plug it in again and start [step 3](#3-load-the-software) over. Nothing is broken. Try another cable if it happens again. |
 | "Needs you!" disappears although Claude still waits | [Link your computer](#7-link-claude-code) once more. Since version 2026.12.30-6, he can then tell your Claude sessions apart. |
 | He is too bright at night | Switch on **Quiet hours** under **Settings** on his page. He gets dim, and darker still while he sleeps. A faint glow stays unless the screen's BLK pin is wired to GPIO 3. |
-| The case doesn't close, or a clip broke | Take off all leftover brim, check for trapped wires, and see that the board is [clicked in all the way](#6-put-it-together). For a broken clip, print that half again. |
+| The case doesn't close, or a clip broke | If you printed with a brim, take off all of it. Check for trapped wires, and see that the board is [clicked in all the way](#6-put-it-together). For a broken clip, print that half again. |
 | "Needs you!" stays after you answered | After you allow a step, it can stay until that step finishes. If it is still there later, send Claude a message. That clears it. |
 | The time is wrong | Open its address in your browser and pick your **Time zone** under **Settings**. |
 | The weather is missing | Pick your city under **Weather** on the same page. It needs internet, and new weather comes every 15 minutes. |

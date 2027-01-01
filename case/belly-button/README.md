@@ -10,7 +10,7 @@ A rounder, slimmer case, with a chip that clicks in and out. The [build guide](.
 
 ## Print it
 
-Open [`print/belly-button.3mf`](print/belly-button.3mf). It has everything on one plate, turned the right way: the front half and the back half.
+Open [`print/belly-button.3mf`](print/belly-button.3mf). It has everything on one plate, turned the right way: the front half and the back half. For the A1 mini, [`print/belly-button-a1-mini.3mf`](print/belly-button-a1-mini.3mf) is the same plate from Bambu Studio, with all the settings below already in it.
 
 | Setting | Use |
 |---|---|
@@ -19,7 +19,7 @@ Open [`print/belly-button.3mf`](print/belly-button.3mf). It has everything on on
 | Walls | 3 |
 | Infill | 10%, gyroid |
 | Supports | **off** |
-| Brim | 5 mm outer brim for the front, **none for the back**: it sticks well on its own |
+| Brim | **none** ("No-brim", not "Auto"). It leaves an edge around his face. If a corner lifts, use a 5 mm outer brim |
 | Outer wall speed | 40 mm/s |
 | Shortest time per layer | 12 seconds |
 | Auto-orient, auto-arrange | **don't use them.** The thin latches and clips must bend from side to side on the plate, not front to back |
@@ -103,6 +103,7 @@ One [study](https://hull-repository.worktribe.com/OutputFile/4511736) measured P
 ## Not tested
 
 - **This exact file.** A version just before it was printed and clicks shut over long cables with real parts, after the two lower ribs of the back were cut shorter by hand. Here they are already shorter. The two toothpick holes, a narrower coin slot and a little more room beside the latches are new and not printed yet.
+- **The front without a brim.** The printed fronts had a 5 mm brim. It lies on more than 20 cm² of flat plastic, so it should hold on a clean plate.
 - **The latches after many uses.** They clicked well with a real chip, see also "How far the latches bend".
 - **WiFi.** Not tested in the closed case with an undamaged antenna yet. The antenna is closer to the screen's board than in the first case. Check his signal before and after you close him.
 - **The two toothpick holes.** They are checked in the 3D model only. The places of BOOT and RESET come from a photo of the real board.
