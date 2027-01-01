@@ -2,7 +2,7 @@
 
 Clawdmentine is a 3D-printed desk Clawd with a round face. It shows animated eyes, live Claude Code status and usage limits. The readers of this repo are beginners.
 
-**Working on the case?** Read [case/buddy/README.md](case/buddy/README.md) first. It has the sizes that must stay and the known weak points.
+**Working on the case?** Read [case/belly-button/README.md](case/belly-button/README.md) first, or [case/buddy/README.md](case/buddy/README.md) for the first case. They have the sizes that must stay and the known weak points.
 
 ## Top priority: amazing animations
 
@@ -72,7 +72,7 @@ Keep the upper lids open and level while pondering and working. Lids that slant 
 
 ## Layout
 
-- `case/`: 3D models. `firmware/`: board code. `helper/`: computer program. The code has run on one real board, with WiFi setup and the Claude desktop app on Windows. It has not been tried with a real Mac. The case is `case/buddy/`: printed, assembled and running. The suitcase is `case/suitcase/`, not fully printed yet. The case sources are Partdown text, so use the STL or 3MF files to inspect shapes.
+- `case/`: 3D models. `firmware/`: board code. `helper/`: computer program. The code has run on one real board, with WiFi setup and the Claude desktop app on Windows. It has not been tried with a real Mac. The case is `case/belly-button/`. The first case is `case/buddy/`: printed, assembled and running. The suitcase is `case/suitcase/`, not fully printed yet. The sources of the first case and the suitcase are Partdown text, and the newer case is Python, so use the STL or 3MF files to inspect shapes.
 - Build: arduino-esp32 3.3.13, board "ESP32C3 Dev Module", USB CDC On Boot "Enabled", Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)", Flash Mode "DIO" (works on more boards than QIO). It does not fit in the default scheme. With arduino-cli: `--fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs,FlashMode=dio`. Libraries: Adafruit GC9A01A 1.2.0, Adafruit GFX 2.0.1, Adafruit BusIO 1.17.4, ArduinoJson 7.4.2.
 - `docs/`: browser installer page (GitHub Pages, branch `main`, folder `/docs`) and pictures. Don't edit `docs/vendor/`. The installer always loads `firmware/clawdmentine.bin` from `main`. When that file changes, set `version` in `docs/manifest.json` to the one in `config.h`.
 - `README.md`: the step-by-step tutorial. Its small face pictures come from `docs/images/make_thumbs.py`; run that again when `screens.png` changes.
