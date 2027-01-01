@@ -1,0 +1,85 @@
+1. CLOSED
+ok   front is one piece
+ok   back is one piece
+ok   front x back -0.0
+ok   front x screen 0.0
+ok   back x screen 0.0
+ok   front x chip 0.0
+ok   back x chip 0.0
+ok   screen x chip 0.0
+ok   front x wires 0.0
+ok   back x wires 0.0
+2. ANTENNA
+ok   space of 11.0 wide, 3 deep, 3 high is empty 0.0
+     space beside it, both sides: [1.85, 2.45]  below: 1.75
+ok   crooked board 0.6 left, anywhere on its way in: antenna touches nothing of the case
+ok   crooked board 0.6 right, anywhere on its way in: antenna touches nothing of the case
+ok   crooked board 1.5 too high, anywhere on its way in: antenna touches nothing of the case
+ok   crooked board 1.5 too low, anywhere on its way in: antenna touches nothing of the case
+     antenna to the edge of the screen board: 5.3 (first case about 9)
+3. CHIP GOES IN, case open, screen in place
+ok   path is clear, worst (np.float64(0.0), 0.0)
+ok   latches open by 1.2 let the board by
+ok   latches have room to open
+ok   held with the case OPEN, play before it stops: {'back': 0.2, 'up': 0.3, 'forward': 0.3, 'side': 0.35}
+ok   pushed forward by the plug it stops only beyond 5.5 from the middle: [(-8.2, -5.5), (-8.9, -6.4), (5.5, 8.2), (6.4, 8.9)]
+4. CLOSING
+ok   lid comes down without touching anything but the clips, worst (np.float64(0.25), 0.0)
+ok   lid never touches chip or screen while closing
+ok   clips press only from 4.75 mm open (today: from 8)
+     lid 0.5 off in height is caught at 16.0 mm open
+     lid 0.5 off in width is caught at 16.0 mm open
+ok   lid held 0.4 off does not reach the chip
+ok   closed: a latch may stand 1.1 further out before the back touches it; the board gets free at 1.2
+5. TOOTHPICK HOLES
+ok   BOOT at 1.9 / 7.5 : a 2 mm toothpick goes straight up to it; free around it 0.3
+ok   BOOT at 1.9 / 8.0 : a 2 mm toothpick goes straight up to it; free around it 0.35
+ok   BOOT at 1.9 / 9.0 : a 2 mm toothpick goes straight up to it; free around it 0.3
+ok   BOOT at 2.1 / 7.5 : a 2 mm toothpick goes straight up to it; free around it 0.45
+ok   BOOT at 2.1 / 8.0 : a 2 mm toothpick goes straight up to it; free around it 0.55
+ok   BOOT at 2.1 / 9.0 : a 2 mm toothpick goes straight up to it; free around it 0.35
+ok   BOOT at 3.3 / 7.5 : a 2 mm toothpick goes straight up to it; free around it 0.1
+ok   BOOT at 3.3 / 8.0 : a 2 mm toothpick goes straight up to it; free around it 0.15
+ok   BOOT at 3.3 / 9.0 : a 2 mm toothpick goes straight up to it; free around it 0.1
+ok   RESET at 2.7 / 7.5 : a 2 mm toothpick goes straight up to it; free around it 0.45
+ok   RESET at 2.7 / 8.0 : a 2 mm toothpick goes straight up to it; free around it 0.55
+ok   RESET at 2.7 / 9.0 : a 2 mm toothpick goes straight up to it; free around it 0.35
+ok   RESET at 3.3 / 7.5 : a 2 mm toothpick goes straight up to it; free around it 0.45
+ok   RESET at 3.3 / 8.0 : a 2 mm toothpick goes straight up to it; free around it 0.55
+ok   RESET at 3.3 / 9.0 : a 2 mm toothpick goes straight up to it; free around it 0.35
+ok   RESET at 3.5 / 7.5 : a 2 mm toothpick goes straight up to it; free around it 0.3
+ok   RESET at 3.5 / 8.0 : a 2 mm toothpick goes straight up to it; free around it 0.35
+ok   RESET at 3.5 / 9.0 : a 2 mm toothpick goes straight up to it; free around it 0.3
+     from his belly to BOOT: 7.5 mm; plastic between the two holes 1.0 at the mouth
+6. BOARDS THAT DIFFER
+ok   22.4 long 0.8 thick fits; play {'back': 0.2, 'up': 0.75, 'forward': 0.3, 'side': 0.35}
+ok   22.4 long 1.0 thick fits; play {'back': 0.2, 'up': 0.55, 'forward': 0.3, 'side': 0.35}
+ok   22.4 long 1.3 thick fits; play {'back': 0.2, 'up': 0.25, 'forward': 0.3, 'side': 0.35}
+ok   22.7 long 0.8 thick fits; play {'back': 0.2, 'up': 0.75, 'forward': 0.3, 'side': 0.35}
+ok   22.7 long 1.0 thick fits; play {'back': 0.2, 'up': 0.55, 'forward': 0.3, 'side': 0.35}
+ok   22.7 long 1.3 thick fits; play {'back': 0.2, 'up': 0.25, 'forward': 0.3, 'side': 0.35}
+ok   23.0 long 0.8 thick fits; play {'back': 0.2, 'up': 0.75, 'forward': 0.2, 'side': 0.35}
+ok   23.0 long 1.0 thick fits; play {'back': 0.2, 'up': 0.55, 'forward': 0.2, 'side': 0.35}
+ok   23.0 long 1.3 thick fits; play {'back': 0.2, 'up': 0.25, 'forward': 0.2, 'side': 0.35}
+ok   the lit face (32.4 wide) is free all round
+ok   the lip still covers the edge of the glass everywhere, at least 0.65
+7. USB
+ok   plug body 12.35 x 6.5 goes in; lowest corner over the desk 2.78
+ok   plug body 14.4 x 8.6 goes in; lowest corner over the desk 1.73
+     a plug goes 4.8 mm deep into the back; room behind the screen plugs 10.6
+     same lid edge as the first print, for the same front: difference 0.0
+ok   upper ribs stop 0.2 behind the screen; free width between them 32.4
+ok   lower ribs stop 3.2 behind the screen; free width between them 32.4
+ok   coin slot in the lid ends 2.4 behind the seam (first print 2.4)
+8. PRINTING
+     front height 28.6 mm; area leaning out more than 52 deg: 132 mm2
+      surface thinner than 1.2 mm: 1.5 %, thinner than 0.8: 0.8 %
+      printed area per layer, every 0.4 mm: [2241, 2350, 2456, 2429, 2145, 2187, 2226, 2260, 1483, 1471, 1433, 1337, 1338, 1285, 1253, 1175, 1127, 1085, 1070, 1076, 1082, 1099, 1122, 1136, 1137, 1137, 1135, 1132, 1120, 1109]
+     back height 29.0 mm; area leaning out more than 52 deg: 173 mm2
+      surface thinner than 1.2 mm: 1.8 %, thinner than 0.8: 0.2 %
+      printed area per layer, every 0.4 mm: [2820, 2869, 3046, 3018, 3060, 1437, 1425, 1409, 1388, 1377, 1386, 1393, 1401, 1410, 1418, 1410, 1397, 1391, 1389, 1340, 1334, 1332, 1330, 1320, 1289, 370, 361, 323, 301, 259]
+9. WEIGHT
+     plastic 49.8 cm3; tips back at 24.9 deg, forward at 28.2
+     size: wide 74.3 deep 34.0 high on the desk 70.9
+
+CLASHES: 0

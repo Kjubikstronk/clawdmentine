@@ -1,0 +1,5 @@
+latch, board in the middle: bends 1.2 mm, beam: stretch 0.54 %, 2.1 N per latch, most at y = 9.1
+latch, board in the middle: bends 1.2 mm, fem : stretch 0.52 %, 2.1 N per latch, most at y = 9.6
+latch, board pushed to one side: bends 1.5 mm, beam: stretch 0.67 %, 2.7 N per latch, most at y = 9.1
+latch, board pushed to one side: bends 1.5 mm, fem : stretch 0.65 %, 2.6 N per latch, most at y = 9.6
+clip: bends 1.0 mm, beam: stretch 0.69 %, 11.9 N per clip; its foot is 2.30 thick and snaps at about 22 N pushed at the tip (35 MPa across the layers)

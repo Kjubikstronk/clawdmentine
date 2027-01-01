@@ -2,12 +2,13 @@
 
 A cute 3D-printed desk buddy with a round screen for a face. He shows you what Claude Code is doing, tells you when he needs you, and keeps an eye on your usage limits. When nothing is happening, he looks around, shows the time and weather, and falls asleep.
 
-<img src="docs/images/photo-idea.jpg" width="520" alt="The finished Clawdmentine: an orange 3D-printed case with a round, smiling screen">
+<img src="docs/images/photo-case.jpg" width="520" alt="The finished Clawdmentine: an orange 3D-printed case with a round, smiling screen">
 
 ![His faces, drawn by his real software on a computer](firmware/previews/demo.gif)
 
 > 🚧 **Almost ready.** The first real build is finished: he runs in his closed case, on WiFi, linked to Claude on a Windows PC. This is still open:
 >
+> - **Case:** he runs in a printed one, and it clicks shut. The file here has a few small improvements since that print, such as the two toothpick holes, and nobody has printed exactly this file yet. WiFi in the closed case still needs a proper test. The [case notes](case/belly-button/README.md#not-tested) say more.
 > - **Mac:** the steps are written, but nobody has tried them on a real Mac yet.
 
 **You don't need any electronics or coding experience.** There is no soldering, no glue and no screws. Follow the steps in order. Each one ends with a check, so you always know it worked before you move on.
@@ -15,7 +16,7 @@ A cute 3D-printed desk buddy with a round screen for a face. He shows you what C
 | Step | What you do |
 | --- | --- |
 | [1. Get the parts](#1-get-the-parts) | Buy a screen, a tiny computer board and some wires |
-| [2. Print the case](#2-print-the-case) | Print two small test pieces, then the case |
+| [2. Print the case](#2-print-the-case) | Print the two halves of the case |
 | [3. Load the software](#3-load-the-software) | Plug in the board and load one file from your browser |
 | [4. Connect the wires](#4-connect-the-wires) | Push on 7 wires |
 | [5. Join your WiFi](#5-join-your-wifi) | Scan a code with your phone |
@@ -35,9 +36,9 @@ Stuck? Jump to [Fix a problem](#fix-a-problem).
 | --- | --- | --- |
 | ESP32-C3 Super Mini | 1 | The tiny computer. Choose one with **pins already soldered**. |
 | Round display, 1.28", GC9A01 | 1 | The face. It must say **GC9A01**, **240×240** and **SPI**, and run on **3.3 V**. Choose one with **straight pins** already soldered to the back. |
-| Jumper wires, female to female | 7 | Both ends have a **socket**, not a metal pin. Short 10 cm wires are easier to tuck into the case. |
+| Jumper wires, female to female | 7 | Both ends have a **socket**, not a metal pin. Choose **10 cm** wires. 20 cm ones fit too, but closing the case is harder with them. |
 | USB-A to USB-C cable | 1 | It must carry **data**. Some cables only charge. Choose one with a wide, flat USB-A plug on the other end, because some small boards don't turn on with USB-C at both ends. A thin, bendy cable sits best on a desk. |
-| PLA filament, orange | 1 spool | You will use about 65 g, including the test pieces. |
+| PLA filament, orange | 1 spool | You will use about 41 g. |
 
 You also need a wooden toothpick, a coin, a 3D printer, a **2.4 GHz** WiFi network, and a computer with Chrome or Edge. This build is designed for a Bambu Lab A1 mini, which has a 180 × 180 mm plate. Larger printers work too.
 
@@ -55,48 +56,33 @@ The live usage display needs Claude Code with a paid Claude plan such as Pro or 
 
 ## 2. Print the case
 
-The case has two halves that click together. First print two small pieces of it, to check that your parts fit.
+The case has two halves that click together. Your buddy works without a case too, so you can go on with step 3 while it prints.
+
+1. Measure your ESP32 board with a ruler. The case fits boards that are about 18 mm wide and 22.4 to 23 mm long, without the part of the USB port that sticks out.
+2. Wash the print plate with warm water and dish soap, and dry it. His face lies flat on it.
+3. Download [`belly-button.3mf`](case/belly-button/print/belly-button.3mf?raw=true) and open it in Bambu Studio, or in the program for your printer. Both halves are on one plate. If it says that the file isn't from Bambu Lab and only loads the shapes, that's fine.
+4. At the top left, pick your printer, your plate and **PLA**.
+5. Copy these settings into the settings on the left:
 
 | Setting | Value |
 | --- | --- |
 | Nozzle | 0.4 mm |
-| Layer height | 0.2 mm |
+| Layer height | 0.16 mm |
 | Walls | 3 |
-| Infill | 15% for the test pieces, 10% for the case |
+| Infill | 10%, gyroid |
 | Supports | Off |
-| Brim | **Outer brim, 8 mm**. This is a thin rim around the part that holds it on the plate. You break it off afterwards |
-| Auto-orient | **Don't use it.** The parts already lie the right way |
+| Brim | **Front half: outer brim, 5 mm.** This is a thin rim that holds the part on the plate. **Back half: no brim** |
+| Outer wall speed | 40 mm/s |
+| Shortest time per layer | 12 seconds |
+| Auto-orient, auto-arrange | **Don't use them.** The parts already lie the right way, and the thin clips break more easily if they are turned |
 
-### The test pieces
+6. Click **Slice plate**, then **Print plate**. It uses about 41 g of filament and takes about 4 and a half hours.
+7. Let the plate cool down completely. Take it off the printer and bend it until the parts pop loose. **Hold the back half at its low outer edge.** Never pull at the tall clips, because they can snap.
+8. Break off the brim, and pull out any thin plastic threads inside.
 
-1. Download [`screen-ring.3mf`](case/buddy/screen-ring/screen-ring.3mf?raw=true) and [`click-test-3.3mf`](case/buddy/snap-test/click-test-3.3mf?raw=true).
-2. Open one of them in Bambu Studio, or in the program for your printer. If it says that the file isn't from Bambu Lab and only loads the shapes, that's fine.
-3. At the top left, pick your printer, your plate and **PLA**.
-4. Copy the settings from the table above into the settings on the left. The brim is under **Others**.
-5. Click **Slice plate**, then **Print plate**.
-6. Do the same with the other file. Together they use about 12 g of filament.
-7. Break off the whole brim, also along the edges that meet.
-8. Lay the screen face down in the ring. The round glass should drop in, and the board should lie flat.
-9. Push the two halves of the small box together until they click. They should hold when you pull.
-10. Put a coin in the slot and twist to open the box again.
-11. Measure your ESP32 board with a ruler. The case is made for about 18 × 22.7 mm, without the part of the USB port that sticks out.
+**Something doesn't fit?** [Open an issue](https://github.com/Kjubikstronk/clawdmentine/issues/new) with your measurements and a photo. If you know 3D design, the [case notes](case/belly-button/README.md) say where to change the sizes.
 
-**Something doesn't fit?** [Open an issue](https://github.com/Kjubikstronk/clawdmentine/issues/new) with your measurements and a photo. If you know 3D design, the [case notes](case/buddy/README.md#sizes-to-change-after-the-fit-test) say which size to change.
-
-✅ **Check:** the screen lies flat in the ring, and the small box clicks shut, holds, and opens again without breaking.
-
-### The case
-
-Your buddy works without a case too, so you can go on with step 3 while it prints.
-
-1. Wash the print plate with warm water and dish soap, and dry it. His face lies flat on it.
-2. Download [`clawdmentine-buddy-8.3mf`](case/buddy/print/clawdmentine-buddy-8.3mf?raw=true). It has a small Miodroid logo sunk into the back. Nobody has printed the logo yet, but the rest of the case is printed and works. Prefer a plain back? Take [`clawdmentine-buddy-7.3mf`](case/buddy/print/clawdmentine-buddy-7.3mf?raw=true).
-3. Open it and set it up like the test pieces, but with 10% infill. Both halves fit on one 180 × 180 mm plate.
-4. Slice and print it. It uses about 50 g of filament. If a corner lifts off the plate, stop, wash the plate again and start over.
-5. Break off the brim.
-6. Click the empty halves together once, and open them again with a coin.
-
-✅ **Check:** the halves close without a gap, and no clip is cracked.
+✅ **Check:** no clip is cracked, and the space between the two thin latches in the front half is clean.
 
 ---
 
@@ -200,39 +186,36 @@ While it connects, the screen says "Joining" and shows your WiFi's name.
 
 ## 6. Put it together
 
-**Do steps 3, 4 and 5 before you close the case.** The **BOOT** button is hard to reach afterwards. It has a small hole under the belly, but on our first build we couldn't press the button through it. You can still load new software with the cable while the case is closed.
+**Do steps 3, 4 and 5 before you close the case.**
 
 Unplug the USB cable first. There are no screws and no glue.
 
-![The two halves pulled apart, with the screen and the board inside](case/buddy/images/open.png)
+![All parts next to each other](case/belly-button/images/parts.jpg)
+
+> ⚠️ **Never push on the end of the ESP32 that is away from the USB port.** The small WiFi antenna sits there, and it can break off.
 
 1. **Check the picture first.** Hold the screen with its pins at the top and plug in the cable. If his face is upside down, type `http://` and the address from step 5 into your browser, and change **Rotate picture** under **Settings**. Then unplug the cable.
-2. **Look at the two buttons** on the ESP32, and remember which one is **BOOT**. You may need it later.
-3. **Peel the clear film off the glass**, if there is one.
-4. **Lay the front half face down** on something soft, such as a folded towel.
-5. **Lay the screen in it.** Leave its wires on. The glass goes into the round opening, and the pins point to the top, where the ears are.
-6. **Hold the board to the back half with the cable.** The board slides around until the case is closed, so let the USB cable hold it. The other end of the cable stays unplugged.
-   - Push the cable's plug through the hole in the back half, from the outside.
-   - Turn the board so its two buttons face the feet and its pins point to the ears. Leave its wires on.
-   - Slide it between the two rails and under the small finger, right up to the back wall. Push the plug into it.
-7. **Tuck the wires** in loose curves into the middle, away from the USB port and the clips.
-8. **Lower the back half** onto the front half. Guide the free end of the board, the one without the USB port, into the slot on the floor of the front half.
-9. **Close it.** Push the back half straight on until it clicks. Go gently: the slot is narrow around the small WiFi antenna at the board's end. On one of our boards the antenna came off when the case was pressed shut.
-10. **Plug the other end of the cable in.** His face appears.
+2. **Peel the clear film off the glass**, if there is one.
+3. **Lay the front half face down** on something soft, such as a folded towel.
+4. **Lay the screen in it.** Leave its wires on. The glass goes into the round opening, and the pins point to the top, where the ears are.
+5. **Click the ESP32 in.** Leave its wires on. Hold it by its USB end, with the two small buttons facing the belly. Let it slide straight down between the two latches until both click. It should go with light finger pressure. **If it doesn't, take it out and look. Don't push harder.**
+6. **Gather the wires in the middle.** Bend them down at the screen's plugs and lay what is left over in a loose ring behind the screen. Keep the four corners and the side walls free, because the ribs and clips of the back half go there. No wire may go under the end of the ESP32 with the antenna. Longer wires, such as 20 cm, need more care here.
+7. **Close it.** Put the back half on and press both sides until they click. The board is already locked in, so nothing in there should move.
+8. **Plug in the cable.** His face appears.
 
-To open him again, unplug the cable, put a coin in the slot under the belly and twist.
+<img src="case/belly-button/images/photo-open.jpg" width="620" alt="The open case from above: on the left the front half with the screen, the ESP32 between its two latches and the wires gathered in the middle, on the right the empty back half">
 
-**Doesn't the plug reach the board?** The board must sit right against the back wall. If it does, try a cable with a slimmer plug.
+*Right before closing: the ESP32 sits between its latches, and the wires are in the middle.*
 
-**Do the last 2 to 3 mm stay open?** Don't force it. The board is beside its slot, or a wire is caught. Lift the back half off and try again. Look for leftover brim too.
+To open him again, unplug the cable, put a coin in the slot behind either arm and twist. To take the ESP32 out, push both latches apart and pull at the metal USB port.
+
+**Does it stop before it is closed?** Don't force it. Most likely a wire is under a rib or a clip. Open it, move the loops to the middle and try again.
 
 To power him every day, use a USB port on your computer or monitor, or a phone charger.
 
-**Does the screen rattle?** Put a bit of folded paper between the back of the screen and the ribs in the back half.
+✅ **Check:** the case is closed, the face is the right way up, he lights up, and his page still opens in your browser. If his page opened before you closed him but not anymore, open him and look at the antenna end of the ESP32: no wire should press on it.
 
-✅ **Check:** the case is closed, the face is the right way up, and it lights up when you plug it in.
-
-<img src="docs/images/photo-terminal.jpg" width="420" alt="The closed case from the front, with a happy face on the screen">
+<img src="case/belly-button/images/photo-all-done.jpg" width="420" alt="The closed case from the front. His screen is green and says All done!">
 
 Done! This is what he looks like when he is closed.
 
@@ -328,15 +311,13 @@ Usage numbers appear after Claude's **first reply** in a session. Until then, it
 
 ### Change the screen
 
-Press the **BOOT** button to switch between the face, usage, clock and address. In the closed case, click the buttons on his page in your browser instead.
-
-The steps below that need BOOT may not work through the hole under the belly. If a toothpick can't press it, [open the case](#6-put-it-together) with a coin.
+Press the **BOOT** button to switch between the face, usage, clock and address. In the closed case, push a **wooden** toothpick straight up through the small BOOT hole under his belly until you feel a click. Don't use a needle, because metal can touch the contacts inside. You can also click the buttons on his page in your browser.
 
 If he is asleep, the first press only wakes him. Press again to switch.
 
 **Lost his address?** Press BOOT until it shows.
 
-**New WiFi?** Plug him in and wait. After 3 minutes without his old WiFi he shows the setup code, and you continue as in [step 5](#5-join-your-wifi). No button is needed. If the case is open, holding BOOT for 8 seconds is faster.
+**New WiFi?** Plug him in and wait. After 3 minutes without his old WiFi he shows the setup code, and you continue as in [step 5](#5-join-your-wifi). No button is needed. Holding BOOT for 8 seconds is faster.
 
 ### Set the weather and make him yours
 
@@ -397,7 +378,7 @@ Your WiFi, your settings and the link to your computer stay.
 | The loading page shows an error or stops | Unplug the board, plug it in again and start [step 3](#3-load-the-software) over. Nothing is broken. Try another cable if it happens again. |
 | "Needs you!" disappears although Claude still waits | [Link your computer](#7-link-claude-code) once more. Since version 2026.12.30-6, he can then tell your Claude sessions apart. |
 | He is too bright at night | Switch on **Quiet hours** under **Settings** on his page. He gets dim, and darker still while he sleeps. A faint glow stays unless the screen's BLK pin is wired to GPIO 3. |
-| The case doesn't close, or a clip broke | Take off all leftover brim, check for trapped wires, and see that the board's end is in its [slot](#6-put-it-together). For a broken clip, print that half again. |
+| The case doesn't close, or a clip broke | Take off all leftover brim, check for trapped wires, and see that the board is [clicked in all the way](#6-put-it-together). For a broken clip, print that half again. |
 | "Needs you!" stays after you answered | After you allow a step, it can stay until that step finishes. If it is still there later, send Claude a message. That clears it. |
 | The time is wrong | Open its address in your browser and pick your **Time zone** under **Settings**. |
 | The weather is missing | Pick your city under **Weather** on the same page. It needs internet, and new weather comes every 15 minutes. |
@@ -409,7 +390,7 @@ Still stuck? [Open an issue](https://github.com/Kjubikstronk/clawdmentine/issues
 
 <img src="case/suitcase/images/hero.jpg" width="560" alt="An orange suitcase, closed, and open with Clawdmentine standing inside">
 
-He makes a lovely gift. This optional 3D-printed suitcase fits the case from this guide. It carries him and his cable, and says "I'M MOVING IN!" when you open it. The [suitcase guide](case/suitcase/README.md) has every step.
+He makes a lovely gift. This optional 3D-printed suitcase was made for his [first case](case/buddy/), **not for the case in this guide**. It carries him and his cable, and says "I'M MOVING IN!" when you open it. The [suitcase guide](case/suitcase/README.md) has every step.
 
 🚧 *Not fully printed yet. The door and its clasp are printed and work. The other parts have only been checked on a computer so far.*
 
@@ -431,8 +412,9 @@ Sharing your own version? Lovely! Say that he comes from [Clawdmentine by Kjubik
 
 | Folder | What's inside |
 | --- | --- |
-| [`case/buddy/`](case/buddy/) | The 3D model of the case |
-| [`case/suitcase/`](case/suitcase/) | The gift suitcase |
+| [`case/belly-button/`](case/belly-button/) | The 3D model of the case |
+| [`case/buddy/`](case/buddy/) | His first case, a bit bigger. The photos in this guide show it, and the suitcase fits it |
+| [`case/suitcase/`](case/suitcase/) | The gift suitcase, for his first case |
 | [`firmware/`](firmware/) | The code that runs on the board, and how to build it |
 | [`helper/`](helper/) | The scripts that link Claude Code to Clawdmentine |
 | [`docs/`](docs/) | Pictures for this guide, and the page for a one-click installer |
