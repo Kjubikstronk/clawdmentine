@@ -46,6 +46,26 @@ minutes. Everybody uses their own mailbox. Do the steps in this order.
 
 Then start a new cloud session or a new thread. Ones that were already open don't load the add-on.
 
+## It doesn't work
+
+- **Look at the line for Claude's cloud first.** In your project, open **Project settings**, then **Environment**, and
+  press **Edit**. It must be one line in this form, with straight quotes and no spaces inside:
+
+  `CLAWDMENTINE_MAILBOX="https://YOUR-MAILBOX.workers.dev#32-letters"`
+
+  Spaces or line breaks can slip in when a long line is copied from a chat, a note or a terminal window. The add-on
+  ignores them since version 1.0.1. With an older one, take them out by hand, or install the add-on again (step 4).
+  If the line is wrong in another way, Claude tells you at the start of a new session.
+- **Is your mailbox's address allowed?** It must be in the allowed domains in the same place, without `https://` and
+  without the `#` and what follows.
+- **Did you start a new session?** Ones that were already open keep the old line.
+- **His own web page** says under **Cloud work** if he reaches the mailbox. He needs the *second* line, and he
+  ignores spaces in it too.
+- **You lost the lines?** Nobody can show them again, not even the mailbox page. Delete the Worker `clawdmentine-mailbox`
+  in Cloudflare and start again at step 1. You get two new lines, so replace both old ones.
+
+Never post either line when you ask for help. They are keys.
+
 ## For developers
 
 Test it with `npm install && npm test`.

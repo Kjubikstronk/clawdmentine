@@ -48,11 +48,39 @@ def step(state, event, data):
         state['now'] = 'idle'
 
 
+def mailbox():
+    """Address and key from the variable. No space or quote belongs in them, so those came from copying."""
+    line = re.sub('[\\s\u200b-\u200d\u2060\ufeff"\'`\u201c-\u201e\u2018-\u201a]', '', os.environ.get('CLAWDMENTINE_MAILBOX', ''))
+    address, _, key = line.partition('#')
+    return address.rstrip('/'), key
+
+
+def problem(address, key):
+    """Why this line can't work, in words for the person and without any part of it. Empty if it's fine."""
+    if not address and not key:
+        return ''
+    if not key:
+        return 'the # or the key after it is missing'
+    if not re.match(r'https://|http://127\.0\.0\.1:', address):
+        return "it doesn't start with https://. The line without it is the one for Clawdmentine's own web page"
+    if len(key) != 32:
+        return 'the part after the # has %d characters, but it should have 32' % len(key)
+    if not re.fullmatch(r'https://[A-Za-z0-9.-]+|http://127\.0\.0\.1:\d+', address) or not re.fullmatch('[A-Za-z0-9_-]+', key):
+        return 'there is a character in it that does not belong there'
+    return ''
+
+
+def explain(why):
+    """Shows the person a note, and tells Claude too, because some apps don't show such notes."""
+    note = ("Clawdmentine can't see this cloud session, because the CLAWDMENTINE_MAILBOX line is not right: " + why + '. '
+            'Copy the first line from your note again, all of it, into the environment variables and start a new session.')
+    print(json.dumps({'systemMessage': note, 'hookSpecificOutput': {'hookEventName': 'UserPromptSubmit',
+          'additionalContext': note + ' The person may not have seen this note yet. The line holds a key, so it should stay out of the chat.'}}))
+
+
 def send(folder):
     """Sends the newest state. One sender at a time, so an old state never lands last."""
-    match = re.match(r'^(https://[A-Za-z0-9.-]+|http://127\.0\.0\.1:\d+)/?#([A-Za-z0-9_-]{16,})$', os.environ.get('CLAWDMENTINE_MAILBOX', '').strip(' \t\r\n"\''))
-    if not match:
-        return
+    address, key = mailbox()
     with open(os.path.join(folder, 'send.lock'), 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         with open(os.path.join(folder, 'state.json')) as f:
@@ -63,7 +91,7 @@ def send(folder):
             return
         body = json.dumps({'chat': state['chat'], 'state': state['now']})
         # The key goes in through stdin, so it never shows in a process list.
-        config = 'url = "%s/state"\nheader = "Authorization: Bearer %s"\n' % match.groups()
+        config = 'url = "%s/state"\nheader = "Authorization: Bearer %s"\n' % (address, key)
         ok = subprocess.run(['curl', '-sf', '-m', '8', '-o', os.devnull, '-H', 'Content-Type: application/json',
                              '-d', body, '-K', '-'], input=config.encode()).returncode == 0
         if ok:
@@ -92,6 +120,10 @@ def main():
         except (OSError, ValueError):
             state = {'chat': secrets.token_hex(4), 'n': 0, 'told': '', 'at': 0}
         step(state, event, data)
+        why = problem(*mailbox())
+        if why and event == 'prompt' and not state.get('explained'):
+            state['explained'] = True
+            explain(why)
         now, busy = time.time(), ('thinking', 'tool', 'read', 'edit', 'run', 'search')
         gap = now - state['at']
         changed = state['now'] != state['told']
@@ -103,8 +135,8 @@ def main():
             json.dump(state, f)
         os.replace(path + '.new', path)
         with open(os.path.join(folder, 'log'), 'a') as f:
-            f.write('%s %s %s%s\n' % (time.strftime('%H:%M:%S'), event, state['now'], ' sent' if due else ''))
-    if due and os.environ.get('CLAWDMENTINE_MAILBOX'):
+            f.write('%s %s %s%s\n' % (time.strftime('%H:%M:%S'), event, state['now'], ' sent' if due and not why else ''))
+    if due and not why and mailbox()[0]:
         # In the background, so Claude never waits for the mailbox.
         subprocess.Popen([sys.executable, os.path.abspath(__file__), 'send', folder], stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
