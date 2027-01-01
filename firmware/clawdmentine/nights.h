@@ -28,10 +28,13 @@ enum Night : uint8_t {
   NIGHT_ROLL,       // he turns over, all the way round
   NIGHT_DAWN,       // the stars go out, and it's morning
   NIGHT_COUNT,
-  // By day (days.cpp). Each one at most once a day.
+  // By day (days.cpp, days_play.cpp). They come back after a while, except the sunset.
   DAY_PHONE = NIGHT_COUNT,  // bored with the phone, until something is funny
   DAY_DANDELION,            // the sun goes down and he blows on a dandelion. Only at the real sunset.
   DAY_BATH,                 // beware of the leaf
+  DAY_TOAST,                // he catches his toast. In the morning.
+  DAY_COLA,                 // the bubbles want out again
+  DAY_LOOP,                 // he is round, and so is the rim
   SHOW_COUNT
 };
 const char* nightName(Night n);
@@ -42,6 +45,7 @@ struct Show {
   Night night = NIGHT_NONE;
   bool asleep = false;  // he slept when it began, and goes on sleeping afterwards
   uint8_t stars = 4;    // how many are up in his own sky: one more every hour
+  bool byDay = false;   // DayPlan picked it
 };
 bool isNight(const struct tm& t);  // 22:00 to 6:00
 uint32_t length(Night n);          // in milliseconds
@@ -68,18 +72,26 @@ class Plan {
   uint32_t shown = 0;    // one bit for each scene of this night
   bool slept = false;    // was he asleep a moment ago?
   uint32_t last = 0, bedAt = 0, dozedAt = 0;
+  uint8_t turn = 0;      // whose turn it is once the programme is through
+  Night was = NIGHT_NONE;  // the last one
 };
 
-// The same for the day.
+// The same for the day. It also keeps him company while he sleeps through the day or through quiet
+// hours that go on after the night. The owner must not have to wait for "Finished, ready for you",
+// so most of the time he just sleeps.
 class DayPlan {
  public:
   // sunset: the next one or the last one, Unix time from the weather service. 0 if it isn't known.
   // calm: how long nothing has happened, in milliseconds.
   Show pick(int64_t unixNow, const struct tm& t, int64_t sunset, bool asleep, bool quiet, uint32_t calm);
-  void finished(Night n, bool seen);
+  void finished(Night n, int64_t unixNow, bool seen);
 
  private:
   int32_t day = -1;
-  uint8_t shown = 0, tries[3] = {};
+  uint32_t last = 0;                        // when the last one ended, Unix time
+  uint32_t dozedAt = 0;                     // when he fell asleep, 0 while he is awake
+  uint32_t at[SHOW_COUNT - NIGHT_COUNT] = {};  // when each one was there
+  uint8_t suns = 0, dreams = 0;             // tries at the sunset, and how many scenes in his sleep
+  bool woke = false;                        // the last one in his sleep was a day scene
 };
 }  // namespace nights

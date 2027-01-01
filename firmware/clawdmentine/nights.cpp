@@ -510,6 +510,7 @@ void draw(const Show& s, uint32_t age, uint32_t now, float env, bool work, void 
     case NIGHT_WISH: wish(t, now, far, acting, onFace); break;
     case NIGHT_STARFALL: case NIGHT_FLOCK: case NIGHT_ROLL: case NIGHT_DAWN: drawSky(s, t, now, env, work, onFace); break;
     case DAY_PHONE: case DAY_DANDELION: case DAY_BATH: drawDay(s, t, now, env, work, onFace); break;
+    case DAY_TOAST: case DAY_COLA: case DAY_LOOP: drawPlay(s, t, now, env, work, onFace); break;
     default: drawClose(s, t, now, env, work, onFace); break;
   }
 }

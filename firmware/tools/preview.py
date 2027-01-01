@@ -16,7 +16,7 @@ cc  = ["gcc"] if shutil.which("gcc") else [sys.executable, "-m", "ziglang", "cc"
 cxx = ["g++"] if shutil.which("g++") else [sys.executable, "-m", "ziglang", "c++"]
 subprocess.check_call(cc + ["-O2", "-c", f"{fw}/qrcodegen.c", "-o", qr])
 subprocess.check_call(cxx + ["-std=c++17", "-O2", "-Wall", "-Wextra", *([] if os.name == "nt" else ["-fsanitize=address,undefined"]), "-o", exe,
-                       f"{here}/preview.cpp", qr] + [f"{fw}/{f}.cpp" for f in ("gfx", "font_data", "face", "screens", "extras", "startup", "digits_data", "nights", "nights_sky", "nights_close", "days", "party", "night_plan", "secrets", "secrets_glass", "secrets_pocket", "secret_plan", "scout", "state")])
+                       f"{here}/preview.cpp", qr] + [f"{fw}/{f}.cpp" for f in ("gfx", "font_data", "face", "screens", "extras", "startup", "digits_data", "nights", "nights_sky", "nights_close", "days", "days_play", "party", "night_plan", "secrets", "secrets_glass", "secrets_pocket", "secret_plan", "scout", "state")])
 
 mask = Image.new("L", (960, 960), 0)
 ImageDraw.Draw(mask).ellipse((0, 0, 959, 959), fill=255)
@@ -110,7 +110,7 @@ if "--nights" in sys.argv:
         animate(f"night-{name}", f"{name}:{int(seconds * 25) + 25}", colours=192)
 
 if "--day" in sys.argv:
-    for name, seconds in (("phone", 13.6), ("dandelion", 14.8), ("bath", 13.8)):
+    for name, seconds in (("phone", 13.6), ("dandelion", 14.8), ("bath", 13.8), ("toast", 11.8), ("cola", 12.6), ("loop", 13.2)):
         animate(f"day-{name}", f"{name}:{int(seconds * 25) + 25}", colours=192)
 
 if "--secrets" in sys.argv:

@@ -22,7 +22,7 @@
 #define DISPLAY_INVERTED 1
 
 // ---- Version, shown on the web page ----
-#define VERSION "2027.01.01-29"
+#define VERSION "2027.01.01-31"
 
 // ---- Names ----
 #define DEVICE_NAME "Clawdmentine"

@@ -6,4 +6,5 @@ namespace nights {
 void drawSky(const Show& s, float t, uint32_t now, float env, bool work, void (*onFace)());    // nights_sky.cpp
 void drawClose(const Show& s, float t, uint32_t now, float env, bool work, void (*onFace)());  // nights_close.cpp
 void drawDay(const Show& s, float t, uint32_t now, float env, bool work, void (*onFace)());    // days.cpp
+void drawPlay(const Show& s, float t, uint32_t now, float env, bool work, void (*onFace)());   // days_play.cpp
 }  // namespace nights

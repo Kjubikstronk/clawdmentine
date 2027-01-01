@@ -12,6 +12,7 @@ const Info INFO[SHOW_COUNT] = {
   {"fridge", 14500, false, false}, {"moonswing", 20000, true, false}, {"dream", 13000, true, false}, {"bubble", 6400, true, false},
   {"roll", 5400, true, false}, {"dawn", 11500, false, false},
   {"phone", 13600, false, true}, {"dandelion", 14800, false, true}, {"bath", 13800, false, true},
+  {"toast", 11800, false, true}, {"cola", 12600, false, true}, {"loop", 13200, false, true},
 };
 // Four nights, then it starts again. He never counts the same kind of sheep, wishes or eats twice in one night.
 struct Programme { Night bed[2], awake[3], deep[4]; };
@@ -72,15 +73,24 @@ Show Plan::pick(uint32_t now, int64_t unixNow, const struct tm& t, bool asleep, 
       if (Night n = p.awake[(i + (today >> 2)) % 3]; free(n) && (n != NIGHT_STAYUP || t.tm_hour == 23 || t.tm_hour < 4)) return play(n);
     return s;
   }
-  // The first time soon after he fell asleep, then less and less often. In between he only turns over.
+  // The first time soon after he fell asleep, and then less often, and least of all in quiet hours.
   uint32_t bed = now - dozedAt, since = last ? now - last : bed;
-  if (bed < 8 * MINUTE || since < (bed < 60 * MINUTE ? 25 : 75) * MINUTE) return s;
+  if (bed < 8 * MINUTE || since < (quiet ? 30 : bed < 60 * MINUTE ? 12 : 20) * MINUTE) return s;
   for (Night n : p.deep) if (free(n)) return play(n);
-  return play(NIGHT_ROLL);
+  // Tonight's programme is through: from now on everything he does in his sleep takes turns.
+  static const Night SLEEP[6] = {NIGHT_ROLL, NIGHT_BUBBLE, NIGHT_FRIDGE, NIGHT_DREAM, NIGHT_STARFALL, NIGHT_MOON};
+  for (int i = 0; i < 6; i++) {
+    Night n = SLEEP[(turn + i) % 6];
+    if (n == was || (quiet && !dark(n)) || (n == NIGHT_FRIDGE && shown >> NIGHT_COOKIE & 1)) continue;  // he has eaten already
+    turn = (turn + i + 1) % 6;
+    return play(n);
+  }
+  return s;
 }
 
 void Plan::finished(Night n, uint32_t now, bool seen) {
   last = now ? now : 1;
+  was = n;
   // Sunrise is a one-off, even if a prompt interrupted it.
   if (!seen && n != NIGHT_DAWN) return;
   shown |= 1u << n;
@@ -89,23 +99,43 @@ void Plan::finished(Night n, uint32_t now, bool seen) {
 
 Show DayPlan::pick(int64_t unixNow, const struct tm& t, int64_t sunset, bool asleep, bool quiet, uint32_t calm) {
   Show s;
-  if (!unixNow || quiet) return s;
-  int32_t today = t.tm_year * 366 + t.tm_yday;
-  if (today != day) day = today, shown = 0, memset(tries, 0, sizeof tries);
-  auto free = [&](Night n) { int i = n - NIGHT_COUNT; return !(shown >> i & 1) && tries[i] < 3; };
+  if (!unixNow) return s;
+  uint32_t now = (uint32_t)unixNow;
+  if (!asleep) dozedAt = 0;
+  else if (!dozedAt) dozedAt = now;
+  if (isNight(t)) return s;
+  s.byDay = true;
   s.asleep = asleep;
+  if (t.tm_yday != day) day = t.tm_yday, suns = 0;
+  auto play = [&](Night n) { s.night = n; return s; };
   // The sun waits for nobody: from 12 minutes before it's gone until 3 minutes after, even if he sleeps.
-  if (sunset > 1600000000 && unixNow >= sunset - 12 * 60 && unixNow <= sunset + 3 * 60)
-    return calm > 20000 && free(DAY_DANDELION) ? s.night = DAY_DANDELION, s : s;
-  if (asleep || calm < 150000) return s;
-  if (t.tm_hour >= 13 && t.tm_hour < 18 && free(DAY_PHONE)) s.night = DAY_PHONE;
-  else if (t.tm_hour >= 19 && t.tm_hour < 22 && free(DAY_BATH)) s.night = DAY_BATH;
-  return s;
+  if (!quiet && sunset > 1600000000 && unixNow >= sunset - 12 * 60 && unixNow <= sunset + 3 * 60 && suns < 3)
+    return calm > 20000 ? play(DAY_DANDELION) : s;
+  auto past = [&](uint32_t then, int minutes) { return now - then >= minutes * 60u; };
+  // Most of the time he only sleeps, and the words for you are there.
+  if (asleep && !(past(dozedAt, 8) && past(last, quiet ? 30 : 10))) return s;
+  if (!asleep && !past(last, 12)) return s;
+  if (!quiet && calm > 60000 && !(asleep && woke)) {
+    // From when to when, in minutes after midnight.
+    static const struct { Night n; uint16_t from, to; } HOURS[] = {
+      {DAY_TOAST, 7 * 60, 11 * 60}, {DAY_LOOP, 7 * 60, 19 * 60}, {DAY_COLA, 11 * 60, 22 * 60}, {DAY_PHONE, 13 * 60, 18 * 60}, {DAY_BATH, 19 * 60, 22 * 60}};
+    int minute = t.tm_hour * 60 + t.tm_min;
+    Night best = NIGHT_NONE;  // the one that has been away for longest
+    for (auto& h : HOURS)
+      if (minute >= h.from && minute < h.to && past(at[h.n - NIGHT_COUNT], 45) && (!best || at[h.n - NIGHT_COUNT] < at[best - NIGHT_COUNT])) best = h.n;
+    if (best) return play(best);
+  }
+  // He goes on sleeping, and something happens in his sleep.
+  static const Night SLEEP[6] = {NIGHT_BUBBLE, NIGHT_FRIDGE, NIGHT_DREAM, NIGHT_ROLL, NIGHT_FLOCK, NIGHT_MOON};
+  while (asleep && quiet && !dark(SLEEP[dreams % 6])) dreams++;
+  return asleep ? play(SLEEP[dreams % 6]) : s;
 }
-void DayPlan::finished(Night n, bool seen) {
-  int i = n - NIGHT_COUNT;
-  tries[i]++;
-  if (seen) shown |= 1 << i;
+void DayPlan::finished(Night n, int64_t unixNow, bool seen) {
+  last = (uint32_t)unixNow;
+  woke = n >= NIGHT_COUNT;
+  if (!woke) { dreams = (dreams + 1) % 6; return; }
+  if (n == DAY_DANDELION) suns += seen ? 3 : 1;  // three times cut off is enough for today
+  at[n - NIGHT_COUNT] = last - (seen ? 0 : 30 * 60);  // work cut it off: it may come again sooner
 }
 
 bool moon(const Show& s, uint32_t age) {

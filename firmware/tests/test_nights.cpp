@@ -13,9 +13,11 @@ static struct tm local(int64_t at) { struct tm t; time_t x = at; localtime_r(&x,
 // A night from 21:00 to 9:00. The owner works in the evening until workEnd, then nobody comes.
 static void night(int64_t start, bool quiet, int64_t workEnd, int (&n)[NIGHT_COUNT], nights::Plan& plan, uint32_t& ms, bool print = false) {
   uint32_t calm = 0;
+  int64_t before = 0;
+  Night was = NIGHT_NONE;
   for (int64_t at = start; at < start + 12 * 3600; at++, ms += 1000, calm += 1000) {
     struct tm t = local(at);
-    if (at < workEnd && (at - start) % 1200 < 300) { calm = 0; plan.pick(ms, at, t, false, false, 0); continue; }
+    if (at < workEnd && (at - start) % 1200 < 300) { calm = 0; before = 0; plan.pick(ms, at, t, false, false, 0); continue; }
     bool asleep = calm > 600000, q = quiet && (t.tm_hour >= 1 && t.tm_hour < 7);
     Night x = plan.pick(ms, at, t, asleep, q, calm).night;
     if (!x) continue;
@@ -23,9 +25,13 @@ static void night(int64_t start, bool quiet, int64_t workEnd, int (&n)[NIGHT_COU
     CHECK(!q || nights::dark(x));
     if (print) printf("  %02d:%02d %s\n", t.tm_hour, t.tm_min, nightName(x));
     n[x]++;
+    // Asleep he is never the same for long, and never busy either.
+    if (asleep && before && t.tm_hour < 6) CHECK(x != was && at - before >= (q ? 30 : 12) * 60 - 1 && at - before <= 31 * 60);
     uint32_t len = nights::length(x);
     at += len / 1000; ms += len;
     plan.finished(x, ms, true);
+    before = asleep ? at : 0;
+    was = x;
   }
 }
 static float light() {
@@ -48,9 +54,9 @@ int main() {
       night(NINE + d * 86400, d > 3, NINE + d * 86400 + 5400 + d % 3 * 3600, n, plan, ms, true);
       ms += 12 * 3600000;
       int total = 0;
-      for (int i = 1; i < NIGHT_COUNT; i++) { CHECK(i == NIGHT_ROLL || n[i] <= 1); all[i] += n[i]; total += n[i]; }
+      for (int i = 1; i < NIGHT_COUNT; i++) { CHECK(n[i] <= (i == NIGHT_ROLL || i == NIGHT_BUBBLE || i == NIGHT_FRIDGE || i == NIGHT_DREAM || i == NIGHT_STARFALL || i == NIGHT_MOON ? 6 : 1)); all[i] += n[i]; total += n[i]; }
       CHECK(!(n[NIGHT_SHEEP] && n[NIGHT_FLOCK]) && !(n[NIGHT_WISH] && n[NIGHT_STARGAZE]) && !(n[NIGHT_FRIDGE] && n[NIGHT_COOKIE]));
-      CHECK(total >= 6 && total <= 16 && n[NIGHT_DAWN] == 1);
+      CHECK(total >= 14 && total <= 30 && n[NIGHT_DAWN] == 1);
     }
     for (int i = 1; i < NIGHT_COUNT; i++) { printf("%s: %d in 12 nights\n", nightName((Night)i), all[i]); CHECK(all[i]); CHECK(nightFromName(nightName((Night)i)) == i); }
     CHECK(!plan.pick(ms, 0, local(NINE), true, false, 999999).night);  // no clock: nothing
@@ -76,31 +82,68 @@ int main() {
       CHECK(plan.pick(m+1600000,bedtime+1600,local(bedtime+1600),true,false,1500000).night);
     }
   }
-  // By day: each scene once, and the dandelion only around the sunset that the weather service named.
-  for (int known = 0; known < 2; known++) {
+  // By day, awake and asleep, with quiet hours until 8:00. kind 0: the sunset is not known. 1: it is. 2: and he sleeps all day.
+  for (int kind = 0; kind < 3; kind++) {
     nights::DayPlan plan;
     const int64_t MIDNIGHT = NINE - 21 * 3600, SUNSET = MIDNIGHT + 16 * 3600 + 25 * 60;
-    int n[SHOW_COUNT] = {};
-    for (int64_t at = MIDNIGHT; at < MIDNIGHT + 86400; at += 5) {
+    const bool asleep = kind == 2;
+    int n[SHOW_COUNT] = {}, woke = 0, slept = 0;
+    int64_t last = 0, each[SHOW_COUNT] = {};
+    uint32_t calm = 0;
+    Night was = NIGHT_NONE;
+    printf("day, kind %d\n", kind);
+    for (int64_t at = MIDNIGHT; at < MIDNIGHT + 86400; at += 5, calm += 5000) {
       struct tm t = local(at);
-      Night x = plan.pick(at, t, known ? SUNSET : 0, false, false, 600000).night;
+      bool quiet = t.tm_hour < 8;
+      Night x = plan.pick(at, t, kind ? SUNSET : 0, asleep, quiet, quiet ? 0 : calm).night;
       if (!x) continue;
-      printf("  %02d:%02d %s%s\n", t.tm_hour, t.tm_min, nightName(x), known ? "" : " (sunset not known)");
-      if (x == DAY_DANDELION) CHECK(known && at >= SUNSET - 720 && at <= SUNSET + 180);
-      if (x == DAY_PHONE) CHECK(t.tm_hour >= 13 && t.tm_hour < 18);
-      if (x == DAY_BATH) CHECK(t.tm_hour >= 19 && t.tm_hour < 22);
+      printf("  %02d:%02d %s\n", t.tm_hour, t.tm_min, nightName(x));
+      int minute = t.tm_hour * 60 + t.tm_min;
+      CHECK(t.tm_hour >= 6 && t.tm_hour < 22 && (!quiet || nights::dark(x)) && x != was);
+      CHECK(asleep || x >= NIGHT_COUNT);
+      if (x == DAY_DANDELION) CHECK(kind && at >= SUNSET - 720 && at <= SUNSET + 180);
+      else if (last) CHECK(at - last >= (asleep ? 10 : 12) * 60);
+      if (x == DAY_PHONE) CHECK(minute >= 780 && minute < 1080);
+      if (x == DAY_BATH) CHECK(minute >= 1140);
+      if (x == DAY_TOAST) CHECK(minute < 660);
+      if (x == DAY_LOOP) CHECK(minute >= 420 && minute < 1140);
+      if (x == DAY_COLA) CHECK(minute >= 660);
+      if (x >= NIGHT_COUNT && each[x]) CHECK(at - each[x] >= 45 * 60);
+      if (last) CHECK(at - last < 3600);  // never an hour without anything
+      (x >= NIGHT_COUNT ? woke : slept)++;
       n[x]++;
-      plan.finished(x, true);
+      at += nights::length(x) / 1000;
+      calm = 0;
+      last = each[x] = at;
+      was = x;
+      plan.finished(x, at, true);
     }
-    CHECK(n[DAY_PHONE] == 1 && n[DAY_BATH] == 1 && n[DAY_DANDELION] == known);
+    printf("  %d day scenes, %d in his sleep\n", woke, slept);
+    CHECK(n[DAY_PHONE] >= 4 && n[DAY_BATH] >= 3 && n[DAY_COLA] >= 6 && n[DAY_TOAST] >= 3 && n[DAY_LOOP] >= 5 && n[DAY_DANDELION] == (kind > 0));
+    CHECK(asleep ? slept >= 20 && n[NIGHT_BUBBLE] && n[NIGHT_DREAM] && n[NIGHT_FRIDGE] && n[NIGHT_FLOCK] && n[NIGHT_ROLL] && n[NIGHT_MOON] : !slept);
     CHECK(!plan.pick(MIDNIGHT + 86400 * 2, local(MIDNIGHT + 86400 * 2), 0, false, false, 600000).night);
+    CHECK(!plan.pick(0, local(NINE), 0, true, false, 600000).night);  // no clock: nothing
     int64_t next = SUNSET + 86400;
-    CHECK(plan.pick(next, local(next), next, true, false, 60000).night == DAY_DANDELION);  // he wakes up for it
-    CHECK(!plan.pick(next, local(next), next, true, true, 60000).night);                    // not in quiet hours
+    CHECK(plan.pick(next, local(next), next, true, false, 60000).night == DAY_DANDELION);   // he wakes up for it
+    CHECK(plan.pick(next, local(next), next, true, true, 60000).night != DAY_DANDELION);    // not in quiet hours
     CHECK(!plan.pick(next, local(next), next, false, false, 5000).night);                   // and not in your way
-    for (int i = 0; i < 3; i++) plan.finished(DAY_DANDELION, false);                       // cut off three times: that's it
+    for (int i = 0; i < 3; i++) plan.finished(DAY_DANDELION, next, false);                  // cut off three times: that's it
     CHECK(!plan.pick(next, local(next), next, false, false, 60000).night);
     for (int i = NIGHT_COUNT; i < SHOW_COUNT; i++) CHECK(nightFromName(nightName((Night)i)) == i);
+  }
+  // A busy day: no scene while you work, and one that work cut off comes again later the same hour.
+  {
+    nights::DayPlan plan;
+    int64_t at = NINE - 7 * 3600;  // 14:00
+    CHECK(!plan.pick(at, local(at), 0, false, false, 50000).night);
+    Night first = plan.pick(at, local(at), 0, false, false, 61000).night;
+    CHECK(first);
+    plan.finished(first, at, false);
+    CHECK(!plan.pick(at + 600, local(at + 600), 0, false, false, 61000).night);
+    int again = 0;
+    for (int64_t x = at; x < at + 3600; x += 5)
+      if (Night n = plan.pick(x, local(x), 0, false, false, 61000).night) again += n == first, plan.finished(n, x, true);
+    CHECK(again == 1);
   }
   State st;
   NetInfo net;

@@ -119,14 +119,17 @@ struct Rows {
   uint8_t from[HILLS][H], to[HILLS][H];  // W fits in a byte, and memory is short
   uint16_t skyRow[H][2];
   uint8_t known[H];  // bit 0: shadeAt, bits 1 to 6: the hills, bit 7: skyRow
+  float sky[3];      // the last picture
+  Hill was[HILLS];
+  uint16_t colours[4];
 };
 inline Rows* rows = nullptr;
 // Once for each picture, before behind().
 inline void ready() {
   if (!rows && !(rows = (Rows*)calloc(1, sizeof(Rows)))) return;
-  static float sky[3];
-  static Hill was[HILLS];
-  static uint16_t colours[4];
+  auto &sky = rows->sky;
+  auto &was = rows->was;
+  auto &colours = rows->colours;
   const float now[3] = {cam.hy, cam.my, cam.zoom};
   const uint16_t c[4] = {skyTop, skyMid, skyLow, skyBend};
   uint8_t old = 0;
@@ -138,7 +141,11 @@ inline void ready() {
 }
 inline void behind(int y, uint16_t* row) {
   if (!rows) return span(row, 0, W, skyLow, skyLow);  // no memory left: a plain sky
-  auto& [shadeAt, from, to, skyRow, known] = *rows;
+  Rows& r = *rows;
+  auto &shadeAt = r.shadeAt;
+  auto &from = r.from, &to = r.to;
+  auto &skyRow = r.skyRow;
+  auto &known = r.known;
   if (!(known[y] & 1)) {
     known[y] |= 1;
     shadeAt[y] = (int16_t)floorf(clampf((cam.hy + (y - cam.my) / cam.zoom) * (255 / 215.f), -9, 300));

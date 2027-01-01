@@ -633,8 +633,8 @@ bool playedNight(const State& st, uint32_t now, time_t unixNow, const struct tm&
   if (over || envNight <= 0) {
     bool seen = over || nightAge > nights::length(night.night) * 7 / 10;
     if (nightTry) {}
-    else if (night.night < NIGHT_COUNT) nightPlan.finished(night.night, now, seen);
-    else dayPlan.finished(night.night, seen);
+    else if (night.byDay) dayPlan.finished(night.night, unixNow, seen);
+    else nightPlan.finished(night.night, now, seen);
     night = nights::Show();
     nightTry = false;
     chillAt = now;

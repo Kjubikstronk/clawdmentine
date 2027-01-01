@@ -135,7 +135,9 @@ int main() {
   }
   assert(drop < 1000 && was < 300);
 
-  // On a cold evening the scarf is a rare moment, and the clock comes without it too.
+  // On a cold morning the scarf is a rare moment, and the clock comes without it too. At ten past
+  // six he has no day scenes yet, and their teal things would count as scarves.
+  { time_t at = clockMs / 1000; struct tm t; localtime_r(&at, &t); clockMs += ((30 - t.tm_hour) * 60 + 10 - t.tm_min) * 60000LL; }
   screens::weather.sky = SKY_CLOUDY;
   st.event("prompt", now); run(1); st.event("idle", now);
   uint32_t lastScarf = now; int scarves = 0, bare = 0; bool on = false;

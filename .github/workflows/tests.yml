@@ -27,7 +27,7 @@ jobs:
         run: |
           gcc -O1 -c clawdmentine/qrcodegen.c -o qr.o
           for t in face moments nights panel secrets startup; do
-            g++ -std=c++17 -O1 -fsanitize=address,undefined tests/test_$t.cpp clawdmentine/{face,gfx,font_data,screens,extras,digits_data,nights,nights_sky,nights_close,days,party,night_plan,secrets,secrets_glass,secrets_pocket,secret_plan,scout,startup,state}.cpp qr.o -o t && ./t
+            g++ -std=c++17 -O1 -fsanitize=address,undefined tests/test_$t.cpp clawdmentine/{face,gfx,font_data,screens,extras,digits_data,nights,nights_sky,nights_close,days,days_play,party,night_plan,secrets,secrets_glass,secrets_pocket,secret_plan,scout,startup,state}.cpp qr.o -o t && ./t
           done
       - name: Link scripts for Windows and Mac, and the cloud add-on
         run: |
